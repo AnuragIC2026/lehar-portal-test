@@ -31,8 +31,10 @@
     return { first: w[0] || '', middle: w.length > 2 ? w.slice(1, -1).join(' ') : '', last: w.length > 1 ? w[w.length - 1] : '' };
   };
   L.COUNTRIES = ['USA', 'Canada', 'UK', 'Ireland', 'Germany', 'Sweden', 'Netherlands', 'France', 'Switzerland', 'Singapore', 'Australia', 'New Zealand', 'Other'];
-  L.DOC_TYPES = ['Passport', '10th marksheet', '12th marksheet', 'Degree certificate', 'Transcripts', 'IELTS / TOEFL / PTE scorecard',
-    'GRE / GMAT scorecard', 'Resume / CV', 'SOP', 'LOR', 'Financial documents', 'Offer letter', 'Visa documents', 'Other'];
+  L.DOC_TYPES = ['Passport', '10th marksheet', '12th marksheet', 'Semester wise marksheet', 'Degree certificate',
+    'Provisional Degree Certificate (PDC)', 'Transcripts', 'IELTS / TOEFL / PTE scorecard', 'GRE / GMAT scorecard', 'APS certificate',
+    'Resume / CV', 'Work experience letter', 'Internship letter', 'Extra curricular certificates', 'SOP', 'LOR',
+    'Financial documents', 'Offer letter', 'Visa documents', 'Other'];
   L.label = (pairs, key) => (pairs.find((p) => p[0] === key) || [key, key])[1];
   L.statusBadge = (pairs, key) => `<span class="badge st-${esc(key)}">${esc(L.label(pairs, key))}</span>`;
   L.roleBadge = (role) => `<span class="badge plain role-${esc(role)}">${esc(L.label(L.ROLES, role))}</span>`;

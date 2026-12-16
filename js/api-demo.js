@@ -3,7 +3,8 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const KEY = 'lehar-demo-v8';
+  const DATA_VERSION = 9; // bump when the sample data changes shape, so browsers start fresh
+  const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
   const MAX_UPLOAD = 10 * 1024 * 1024;
@@ -16,7 +17,7 @@
   let db = null;
   function load() {
     try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
-    if (!db || db.v !== 5) { db = seed(); save(); }
+    if (!db || db.v !== DATA_VERSION) { db = seed(); save(); }
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -39,7 +40,7 @@
     return d.toISOString().slice(0, 19).replace('T', ' ');
   }
   function seed() {
-    const s = { v: 8, seq: {}, users: [], phases: [], universities: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
+    const s = { v: DATA_VERSION, seq: {}, users: [], phases: [], universities: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
     const id = (t) => (s.seq[t] = (s.seq[t] || 0) + 1);
     const user = (name, email, password, role) => { const u = { id: id('users'), name, email, password, role, mustChange: false, active: true, createdAt: daysAgo(60), lastLoginAt: null }; s.users.push(u); return u; };
     // The three demo logins
@@ -451,7 +452,8 @@
     const name = String(b.name || '').trim();
     const country = String(b.country || '').trim();
     if (!name || !country) throw httpErr(400, 'Enter the university name and country.');
-    if (db.universities.some((x) => x.name === name && x.country === country)) throw httpErr(409, 'That university is already on the list.');
+    const existing = db.universities.find((x) => x.name.toLowerCase() === name.toLowerCase() && x.country.toLowerCase() === country.toLowerCase());
+    if (existing) throw Object.assign(httpErr(409, 'That university is already on the list.'), { data: { id: existing.id } });
     const un = { id: nextId('universities'), name, country, active: true };
     db.universities.push(un); save();
     return { id: un.id };
@@ -870,7 +872,7 @@
   /* ---------- Dispatcher ---------- */
   async function request(method, fullPath, body) {
     if (!db) load();
-    else { try { const fresh = JSON.parse(localStorage.getItem(KEY)); if (fresh && fresh.v === 5) db = fresh; } catch (e) { /* keep memory copy */ } }
+    else { try { const fresh = JSON.parse(localStorage.getItem(KEY)); if (fresh && fresh.v === DATA_VERSION) db = fresh; } catch (e) { /* keep memory copy */ } }
     const [path, qs] = fullPath.split('?');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
     for (const r of routes) {

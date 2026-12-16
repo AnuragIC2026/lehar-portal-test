@@ -109,7 +109,8 @@
       const unis = L.state.refs.universities.filter((x) => x.active || (app && x.id === app.universityId));
       const byCountry = {};
       unis.forEach((x) => { (byCountry[x.country] = byCountry[x.country] || []).push(x); });
-      const uniOptions = '<option value="">Choose a university…</option>' + Object.keys(byCountry).sort().map((c) =>
+      const canAddUni = L.can.manageSettings(u) && !app; // Admin and Manager can add a university while adding an application
+      const uniOptions = '<option value="">Choose a university…</option>' + (canAddUni ? '<option value="__new">+ Add a new university</option>' : '') + Object.keys(byCountry).sort().map((c) =>
         `<optgroup label="${esc(c)}">${byCountry[c].map((x) => `<option value="${x.id}"${app && app.universityId === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
       const s = data.student;
       const a = app || { course: s.course, intake: s.intake, status: 'applied', appliedOn: L.todayIST() };
@@ -118,7 +119,10 @@
         submitLabel: app ? 'Save' : 'Add application',
         body: `<div class="form-grid">
           <div class="field full"><label for="af-uni">University <span class="req">*</span></label><select id="af-uni" name="universityId" required>${uniOptions}</select>
-            <span class="help">${L.can.manageSettings(u) ? 'Missing one? Add it under Settings → Universities.' : 'Missing one? Ask an Admin to add it to the university list.'}</span></div>
+            <span class="help">${canAddUni ? 'Not on the list? Choose “+ Add a new university”. It is saved for everyone to use next time.' : L.can.manageSettings(u) ? 'Not on the list? Add it under Settings → Universities.' : 'Not on the list? Ask an Admin or Manager to add it.'}</span></div>
+          ${canAddUni ? `<div class="field" data-newuni hidden><label for="af-nu-name">New university name <span class="req">*</span></label><input id="af-nu-name" name="newUniName" type="text" autocomplete="off" placeholder="e.g. University of Sydney"></div>
+          <div class="field" data-newuni hidden><label for="af-nu-country">Country <span class="req">*</span></label><input id="af-nu-country" name="newUniCountry" type="text" list="af-nu-countries" autocomplete="off" placeholder="e.g. Australia">
+            <datalist id="af-nu-countries">${[...new Set([...L.COUNTRIES.filter((c) => c !== 'Other'), ...L.state.refs.universities.map((x) => x.country)])].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>` : ''}
           <div class="field"><label for="af-course">Course</label><input id="af-course" name="course" type="text" value="${esc(a.course || '')}"></div>
           <div class="field"><label for="af-intake">Intake</label><input id="af-intake" name="intake" type="text" value="${esc(a.intake || '')}"></div>
           <div class="field"><label for="af-status">Status</label><select id="af-status" name="status">${L.options(L.APP_STATUS, a.status)}</select></div>
@@ -127,9 +131,33 @@
           <div class="field"><label for="af-dec">Decision on</label><input id="af-dec" name="decisionOn" type="date" value="${esc(a.decisionOn || '')}"></div>
           <div class="field full"><label for="af-note">Note</label><textarea id="af-note" name="note" placeholder="e.g. Scholarship offered, conditional offer, reason for rejection">${esc(a.note || '')}</textarea></div>
         </div>`,
+        onOpen: (box) => {
+          const sel = box.querySelector('#af-uni');
+          const extra = box.querySelectorAll('[data-newuni]');
+          if (!canAddUni || !sel) return;
+          sel.addEventListener('change', () => {
+            const on = sel.value === '__new';
+            extra.forEach((f) => { f.hidden = !on; });
+            if (on) box.querySelector('#af-nu-name').focus();
+          });
+        },
         onSubmit: async (fd) => {
           const d = L.formObject(fd);
           if (!d.universityId) throw new Error('Choose a university from the list.');
+          if (d.universityId === '__new') {
+            const name = String(d.newUniName || '').trim().replace(/\s+/g, ' ');
+            const country = String(d.newUniCountry || '').trim().replace(/\s+/g, ' ');
+            if (!name || !country) throw new Error('Enter the new university name and its country.');
+            // Use the one already on the list if it was typed again (any letter case)
+            const same = L.state.refs.universities.find((x) => x.name.toLowerCase() === name.toLowerCase() && x.country.toLowerCase() === country.toLowerCase());
+            if (same) d.universityId = same.id;
+            else {
+              try { d.universityId = (await L.api.post('/settings/universities', { name, country })).id; }
+              catch (err) { if (err.status === 409 && err.data && err.data.id) d.universityId = err.data.id; else throw err; }
+              await L.loadRefs(true);
+            }
+          }
+          delete d.newUniName; delete d.newUniCountry;
           d.universityId = Number(d.universityId);
           if (app) await L.api.patch(`/students/applications/${app.id}`, d);
           else await L.api.post(`/students/${s.id}/applications`, d);

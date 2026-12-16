@@ -23,6 +23,7 @@
       const err = new Error(data.error || `Request failed (${res.status}).`);
       err.status = res.status;
       err.code = data.code;
+      err.data = data;
       if (L.onAuthError && (res.status === 401 || data.code === 'MUST_CHANGE_PASSWORD') && !path.startsWith('/auth/')) L.onAuthError(err);
       throw err;
     }
