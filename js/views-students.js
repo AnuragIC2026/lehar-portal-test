@@ -92,7 +92,7 @@
       </div>
       <section class="card">
         <form class="filters" data-filters role="search" aria-label="Filter students">
-          <div class="field search"><label for="f-q" class="sr-only">Search</label><input id="f-q" name="q" type="search" placeholder="Search name, phone, email or city" value="${esc(q.q)}"></div>
+          <div class="field search"><label for="f-q" class="sr-only">Search</label><input id="f-q" name="q" type="search" placeholder="Search name, Student ID, phone, email or city" value="${esc(q.q)}"></div>
           <div class="field"><label for="f-phase" class="sr-only">Phase</label><select id="f-phase" name="phase">${L.options(phases.map((p) => [p.id, p.name]), q.phase, { blank: 'All phases' })}</select></div>
           ${showManager ? `<div class="field"><label for="f-mgr" class="sr-only">Counsellor</label><select id="f-mgr" name="manager">${L.options([...L.managers().map((m) => [m.id, m.name]), ['none', 'Not assigned']], q.manager, { blank: 'All counsellors' })}</select></div>` : ''}
           <div class="field"><label for="f-country" class="sr-only">Country</label><select id="f-country" name="country">${L.options(L.COUNTRIES.filter((c) => c !== 'Other'), q.country, { blank: 'All countries' })}</select></div>
@@ -168,7 +168,7 @@
         <th class="num">Docs to review</th><th class="num">Offers</th><th class="hide-sm">Updated</th></tr></thead>
       <tbody>${list.map((s) => `<tr class="clickable" data-id="${s.id}">
         ${showManager ? `<td class="check"><input type="checkbox" data-pick value="${s.id}" aria-label="Select ${esc(s.fullName)}"></td>` : ''}
-        <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${esc(s.phone || '')}${s.city ? ` · ${esc(s.city)}` : ''}</div></td>
+        <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${s.studentCode ? `${esc(s.studentCode)} · ` : ''}${esc(s.phone || '')}${s.city ? ` · ${esc(s.city)}` : ''}</div></td>
         <td>${L.phasePill(s.currentPhaseName)}</td>
         ${showManager ? `<td class="hide-sm">${s.managerName ? esc(s.managerName) : '<span class="soft">Not assigned</span>'}</td>` : ''}
         <td class="hide-sm">${esc((s.countries || []).join(', ') || '—')}</td>

@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const DATA_VERSION = 9; // bump when the sample data changes shape, so browsers start fresh
+  const DATA_VERSION = 10; // bump when the sample data changes shape, so browsers start fresh
   const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
@@ -24,6 +24,15 @@
     catch (e) { throw httpErr(507, 'The demo storage in this browser is full. Use "Reset demo data" or upload smaller files.'); }
   }
   const nextId = (t) => (db.seq[t] = (db.seq[t] || 0) + 1);
+  // Student ID: year the lead was added (IST) + 4 digit running number, restarting each 1 January.
+  // 2027 starts at 0100, every other year at 0001 (same rule as server/src/studentCode.js).
+  const CODE_START = { 2027: 100 };
+  const nextStudentCode = (d, createdAt) => {
+    const y = Number(String(createdAt).slice(0, 4));
+    d.codeSeq = d.codeSeq || {};
+    d.codeSeq[y] = d.codeSeq[y] ? d.codeSeq[y] + 1 : (CODE_START[y] || 1);
+    return `${y}${String(d.codeSeq[y]).padStart(4, '0')}`;
+  };
   const now = () => L.nowIST();
   function httpErr(status, message, code) { return Object.assign(new Error(message), { status, code }); }
   const sessionUser = () => {
@@ -202,6 +211,8 @@
     s.activity.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
     s.activity.forEach((a, i) => { a.id = i + 1; });
     s.seq.activity = s.activity.length;
+    // Student IDs for the sample students, oldest first
+    [...s.students].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id - b.id)).forEach((st) => { st.studentCode = nextStudentCode(s, st.createdAt); });
     return s;
   }
 
@@ -479,7 +490,7 @@
   // Students
   route('GET', '/students', (b, q, u) => {
     let list = visibleStudents(u);
-    if (q.q) { const t = q.q.toLowerCase(); list = list.filter((s) => [s.fullName, s.phone, s.email, s.city].some((v) => String(v || '').toLowerCase().includes(t))); }
+    if (q.q) { const t = q.q.toLowerCase(); list = list.filter((s) => [s.fullName, s.studentCode, s.phone, s.email, s.city].some((v) => String(v || '').toLowerCase().includes(t))); }
     if (q.phase) list = list.filter((s) => s.currentPhaseId === Number(q.phase));
     if (q.manager === 'none') list = list.filter((s) => !s.managerId);
     else if (q.manager) list = list.filter((s) => s.managerId === Number(q.manager));
@@ -498,6 +509,7 @@
     const first = [...db.phases].filter((x) => x.active).sort((a, c) => a.sortOrder - c.sortOrder)[0];
     const st = { id: nextId('students'), fullName: null, firstName: null, middleName: null, lastName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
       budget: null, parentName: null, parentPhone: null, notes: null, ...f, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
+    st.studentCode = nextStudentCode(db, st.createdAt);
     db.students.push(st);
     log(st.id, u.id, 'lead_created', `Lead added (${st.leadSource || 'source not set'})`);
     notify({ student: st, actor: u, subject: 'New lead', title: 'New lead assigned',
@@ -952,17 +964,17 @@
       const sum = summary(u);
       const ph = (id) => (phaseById(id) || {}).name || '';
       L.xlsx.download(`lehar-export-${L.todayIST()}.xlsx`, [
-        { name: 'Students', columns: [{ header: 'ID', width: 6 }, { header: 'Name', width: 24 }, { header: 'Phone', width: 15 }, { header: 'Email', width: 28 },
+        { name: 'Students', columns: [{ header: 'Student ID', width: 12 }, { header: 'Name', width: 24 }, { header: 'Phone', width: 15 }, { header: 'Email', width: 28 },
           { header: 'City', width: 14 }, { header: 'Lead source', width: 14 }, { header: 'Countries', width: 22 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Budget', width: 14 }, { header: 'Parent', width: 18 }, { header: 'Parent phone', width: 15 },
           { header: 'Counsellor', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Applications', width: 12 }, { header: 'Accepted', width: 10 }, { header: 'Added on', width: 18 }],
-          rows: [...db.students].sort((a, b) => a.fullName.localeCompare(b.fullName)).map((s) => { const it = studentListItem(s); return [s.id, s.fullName, s.phone, s.email, s.city, s.leadSource,
+          rows: [...db.students].sort((a, b) => String(a.studentCode).localeCompare(String(b.studentCode))).map((s) => { const it = studentListItem(s); return [s.studentCode, s.fullName, s.phone, s.email, s.city, s.leadSource,
             (s.countries || []).join(', '), s.course, s.intake, s.budget, s.parentName, s.parentPhone, it.managerName, ph(s.currentPhaseId), it.applicationCount, it.acceptedCount, s.createdAt]; }) },
-        { name: 'Applications', columns: [{ header: 'Student', width: 24 }, { header: 'University', width: 34 }, { header: 'Country', width: 14 }, { header: 'Course', width: 26 },
+        { name: 'Applications', columns: [{ header: 'Student ID', width: 12 }, { header: 'Student', width: 24 }, { header: 'University', width: 34 }, { header: 'Country', width: 14 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Status', width: 12 }, { header: 'Applied on', width: 12 }, { header: 'Decision on', width: 12 }, { header: 'Note', width: 30 }],
           rows: db.applications.map((a) => { const s = db.students.find((x) => x.id === a.studentId) || {}; const un = uniById(a.universityId) || {};
-            return [s.fullName, un.name, un.country, a.course, a.intake, STATUS_LABEL[a.status], a.appliedOn, a.decisionOn, a.note]; })
-            .sort((a, b) => String(a[0]).localeCompare(String(b[0]))) },
+            return [s.studentCode, s.fullName, un.name, un.country, a.course, a.intake, STATUS_LABEL[a.status], a.appliedOn, a.decisionOn, a.note]; })
+            .sort((a, b) => String(a[1]).localeCompare(String(b[1]))) },
         { name: 'Pipeline', columns: [{ header: 'Phase', width: 24 }, { header: 'Students', width: 12 }], rows: sum.byPhase.filter((p) => p.active || p.students).map((p) => [p.name, p.students]) },
         { name: 'Counsellors', columns: [{ header: 'Counsellor', width: 22 }, { header: 'Students', width: 10 }, { header: 'Documents to review', width: 20 },
           { header: 'Awaiting university decision', width: 28 }, { header: 'Offers accepted', width: 16 }],

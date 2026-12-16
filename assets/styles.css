@@ -196,6 +196,7 @@ a.bar-row:hover .fill { background: var(--navy); }
 
 /* ---------- Student page ---------- */
 .student-head { display: flex; gap: 20px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 20px; }
+.student-head .meta .sid { font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; }
 .student-head .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); margin-top: 8px; font-size: 13px; }
 .avatar { width: 48px; height: 48px; border-radius: 50%; background: #E6F4F8; color: var(--navy); display: grid; place-items: center; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 18px; flex: 0 0 48px; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
