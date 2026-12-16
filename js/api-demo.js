@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const KEY = 'lehar-demo-v7';
+  const KEY = 'lehar-demo-v8';
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
   const MAX_UPLOAD = 10 * 1024 * 1024;
@@ -39,7 +39,7 @@
     return d.toISOString().slice(0, 19).replace('T', ' ');
   }
   function seed() {
-    const s = { v: 7, seq: {}, users: [], phases: [], universities: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
+    const s = { v: 8, seq: {}, users: [], phases: [], universities: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
     const id = (t) => (s.seq[t] = (s.seq[t] || 0) + 1);
     const user = (name, email, password, role) => { const u = { id: id('users'), name, email, password, role, mustChange: false, active: true, createdAt: daysAgo(60), lastLoginAt: null }; s.users.push(u); return u; };
     // The three demo logins
@@ -69,24 +69,25 @@
 
     // [name, phone, city, source, countries, course, intake, budget, parent, counsellor, phase, daysAgoAdded]
     const people = [
-      ['Ananya Rao', '98450 11223', 'Bengaluru', 'Walk-in', ['USA'], 'MS Computer Science', 'Fall 2027', '₹40–50 lakh', 'Suresh Rao', manager, 'Lead', 2],
-      ['Karthik Iyer', '99001 44556', 'Bengaluru', 'Instagram', ['Canada'], 'PG Diploma, Project Management', 'Sep 2027', '₹20–25 lakh', 'Lakshmi Iyer', priya, 'Counselling', 5],
-      ['Meera Shetty', '98862 77889', 'Mangaluru', 'Referral', ['UK', 'Ireland'], 'MSc Data Science', 'Sep 2027', '₹25–30 lakh', 'Ramesh Shetty', manager, 'Document review', 12],
-      ['Rohan Gowda', '97411 22334', 'Mysuru', 'Website', ['Germany'], 'MSc Mechanical Engineering', 'Winter 2027', '₹15–20 lakh', 'Manjunath Gowda', priya, 'University shortlist', 20],
+      ['Ananya Rao', '98450 11223', 'Bengaluru', 'Walk-in', ['USA'], 'MS Computer Science', 'Fall 2027', '₹40 to 50 lakh', 'Suresh Rao', manager, 'Lead', 2],
+      ['Karthik Iyer', '99001 44556', 'Bengaluru', 'Instagram', ['Canada'], 'PG Diploma, Project Management', 'Fall 2027', '₹20 to 25 lakh', 'Lakshmi Iyer', priya, 'Counselling', 5],
+      ['Meera Shetty', '98862 77889', 'Mangaluru', 'Referral', ['UK', 'Ireland'], 'MSc Data Science', 'Fall 2027', '₹25 to 30 lakh', 'Ramesh Shetty', manager, 'Document review', 12],
+      ['Rohan Gowda', '97411 22334', 'Mysuru', 'Website', ['Germany'], 'MSc Mechanical Engineering', 'Winter 2027', '₹15 to 20 lakh', 'Manjunath Gowda', priya, 'University shortlist', 20],
       ['Sneha Kulkarni', '98440 55667', 'Hubballi', 'Event / seminar', ['USA', 'Canada'], 'MS Business Analytics', 'Fall 2027', '₹40 lakh', 'Vinay Kulkarni', manager, 'Applications', 34],
-      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Phone call', ['Australia'], 'Master of IT', 'Feb 2027', '₹35 lakh', 'Sunil Menon', priya, 'SOP / LOR', 41],
-      ['Divya Prakash', '97390 11447', 'Bengaluru', 'Referral', ['UK'], 'MSc Finance', 'Jan 2027', '₹30 lakh', 'Prakash K', manager, 'Offer', 55],
-      ['Nikhil Reddy', '98455 66771', 'Kolar', 'Walk-in', ['Canada'], 'MEng Electrical', 'Jan 2027', '₹30 lakh', 'Srinivas Reddy', priya, 'Visa apply', 70],
-      ['Pooja Hegde', '99860 33448', 'Udupi', 'Instagram', ['Ireland'], 'MSc Marketing', 'Jan 2027', '₹25 lakh', 'Ganesh Hegde', manager, 'Visa result', 90],
+      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Phone call', ['Australia'], 'Master of IT', 'Spring 2027', '₹35 lakh', 'Sunil Menon', priya, 'SOP / LOR', 41],
+      ['Divya Prakash', '97390 11447', 'Bengaluru', 'Referral', ['UK'], 'MSc Finance', 'Spring 2027', '₹30 lakh', 'Prakash K', manager, 'Offer', 55],
+      ['Nikhil Reddy', '98455 66771', 'Kolar', 'Walk-in', ['Canada'], 'MEng Electrical', 'Spring 2027', '₹30 lakh', 'Srinivas Reddy', priya, 'Visa apply', 70],
+      ['Pooja Hegde', '99860 33448', 'Udupi', 'Instagram', ['Ireland'], 'MSc Marketing', 'Spring 2027', '₹25 lakh', 'Ganesh Hegde', manager, 'Visa result', 90],
       ['Varun Bhat', '97412 99001', 'Bengaluru', 'Website', ['USA'], 'MS Data Science', 'Fall 2026', '₹45 lakh', 'Mohan Bhat', priya, 'Pre-departure', 150],
-      ['Ishita Sharma', '98451 20202', 'Bengaluru', 'Referral', ['New Zealand'], 'Master of Engineering', 'Jul 2026', '₹28 lakh', 'Ajay Sharma', manager, 'Departed', 220],
-      ['Farhan Ali', '99000 12121', 'Bengaluru', 'Facebook', ['Australia', 'New Zealand'], 'Master of Nursing', 'Jul 2027', '₹30 lakh', 'Imran Ali', null, 'Lead', 1]
+      ['Ishita Sharma', '98451 20202', 'Bengaluru', 'Referral', ['New Zealand'], 'Master of Engineering', 'Summer 2026', '₹28 lakh', 'Ajay Sharma', manager, 'Departed', 220],
+      ['Farhan Ali', '99000 12121', 'Bengaluru', 'Facebook', ['Australia', 'New Zealand'], 'Master of Nursing', 'Summer 2027', '₹30 lakh', 'Imran Ali', null, 'Lead', 1]
     ];
     const docsFor = ['Passport', '12th marksheet', 'Degree certificate', 'Transcripts', 'IELTS / TOEFL / PTE scorecard'];
     people.forEach((p, i) => {
       const [fullName, phone, city, leadSource, countries, course, intake, budget, parentName, mgr, phaseName, added] = p;
       const createdAt = daysAgo(added, 10 + (i % 6), (i * 7) % 60);
-      const st = { id: id('students'), fullName, phone, email: `${fullName.split(' ')[0].toLowerCase()}.${fullName.split(' ')[1].toLowerCase()}@example.com`,
+      const [firstName, lastName] = fullName.split(' ');
+      const st = { id: id('students'), fullName, firstName, middleName: null, lastName, phone, email: `${fullName.split(' ')[0].toLowerCase()}.${fullName.split(' ')[1].toLowerCase()}@example.com`,
         city, leadSource, countries, course, intake, budget, parentName, parentPhone: phone.replace(/^9/, '8'), notes: null,
         managerId: mgr ? mgr.id : null, currentPhaseId: P(phaseName), createdBy: (mgr || admin).id, createdAt, updatedAt: createdAt };
       s.students.push(st);
@@ -240,10 +241,11 @@
       lines: [...lines, `By ${actor.name}`], studentId: student.id, createdAt: now() });
     db.outbox = db.outbox.slice(0, 200);
   }
+  const joinName = (...parts) => parts.filter(Boolean).join(' ');
   const clean = (v) => { const t = String(v ?? '').trim(); return t === '' ? null : t; };
   function cleanStudent(body) {
     const out = {};
-    ['fullName', 'phone', 'email', 'city', 'leadSource', 'course', 'intake', 'budget', 'parentName', 'parentPhone', 'notes'].forEach((k) => {
+    ['firstName', 'middleName', 'lastName', 'phone', 'email', 'city', 'leadSource', 'course', 'intake', 'budget', 'parentName', 'parentPhone', 'notes'].forEach((k) => {
       if (body[k] !== undefined) out[k] = clean(body[k]);
     });
     if (body.countries !== undefined) out.countries = (Array.isArray(body.countries) ? body.countries : String(body.countries || '').split(','))
@@ -486,12 +488,13 @@
   route('POST', '/students', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor', 'manager');
     const f = cleanStudent(b);
-    if (!f.fullName || !f.phone) throw httpErr(400, 'Student name and phone are required.');
+    if (!f.firstName || !f.phone) throw httpErr(400, 'First name and phone are required.');
+    f.fullName = joinName(f.firstName, f.middleName, f.lastName);
     let managerId;
     if (u.role === 'manager') managerId = u.id;
     else { managerId = validManager(b.managerId); if (managerId === undefined) throw httpErr(400, 'Choose an active counsellor.'); }
     const first = [...db.phases].filter((x) => x.active).sort((a, c) => a.sortOrder - c.sortOrder)[0];
-    const st = { id: nextId('students'), fullName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
+    const st = { id: nextId('students'), fullName: null, firstName: null, middleName: null, lastName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
       budget: null, parentName: null, parentPhone: null, notes: null, ...f, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
     db.students.push(st);
     log(st.id, u.id, 'lead_created', `Lead added (${st.leadSource || 'source not set'})`);
@@ -518,11 +521,16 @@
   route('PATCH', '/students/:id', (b, q, u, p) => {
     const s = studentFor(u, p.id, { edit: true });
     const f = cleanStudent(b);
-    if ('fullName' in f && !f.fullName) throw httpErr(400, 'Student name cannot be empty.');
+    if ('firstName' in f && !f.firstName) throw httpErr(400, 'First name cannot be empty.');
+    if (['firstName', 'middleName', 'lastName'].some((k) => k in f)) {
+      const cur = L.nameParts(s);
+      const first = 'firstName' in f ? f.firstName : cur.first, middle = 'middleName' in f ? f.middleName : (cur.middle || null), last = 'lastName' in f ? f.lastName : (cur.last || null);
+      Object.assign(f, { firstName: first, middleName: middle, lastName: last, fullName: joinName(first, middle, last) });
+    }
     if ('phone' in f && !f.phone) throw httpErr(400, 'Phone cannot be empty.');
     const LABEL = { fullName: 'name', leadSource: 'lead source', parentName: 'parent name', parentPhone: 'parent phone' };
     const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '—' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
-    const changes = Object.keys(f).filter((k) => JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
+    const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
       .map((k) => (k === 'notes' ? 'notes' : `${LABEL[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${short(s[k])} → ${short(f[k])}`));
     let reassigned = false;
     if (b.managerId !== undefined && isStaff(u)) {

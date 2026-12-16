@@ -8,6 +8,13 @@
   L.leadForm = function (student, ctx, onDone) {
     const u = ctx.user;
     const s = student || { countries: [] };
+    const nm = L.nameParts(s);
+    // Intake is a season and a year. A value saved before the dropdowns (free text) is kept unless both are changed.
+    const intake = L.parseIntake(s.intake);
+    const thisYear = Number(L.nowIST().slice(0, 4));
+    const years = Array.from({ length: 6 }, (_, i) => String(thisYear + i));
+    if (intake && !years.includes(intake.year)) years.unshift(intake.year);
+    const legacyIntake = s.intake && !intake ? s.intake : '';
     const managers = L.managers();
     const countryChecks = L.COUNTRIES.map((c) => `<label><input type="checkbox" name="countries[]" value="${esc(c)}"${(s.countries || []).includes(c) ? ' checked' : ''}> ${esc(c)}</label>`).join('');
     const extraCountries = (s.countries || []).filter((c) => !L.COUNTRIES.includes(c));
@@ -19,7 +26,9 @@
       submitLabel: student ? 'Save changes' : 'Add lead',
       body: `<div class="form-grid">
         <div class="form-section">Contact</div>
-        <div class="field"><label for="lf-name">Student name <span class="req">*</span></label><input id="lf-name" name="fullName" type="text" required value="${esc(s.fullName || '')}"></div>
+        <div class="field"><label for="lf-first">First name <span class="req">*</span></label><input id="lf-first" name="firstName" type="text" required autocomplete="off" value="${esc(nm.first)}"></div>
+        <div class="field"><label for="lf-middle">Middle name <span class="soft">(optional)</span></label><input id="lf-middle" name="middleName" type="text" autocomplete="off" value="${esc(nm.middle)}"></div>
+        <div class="field"><label for="lf-last">Last name <span class="soft">(optional)</span></label><input id="lf-last" name="lastName" type="text" autocomplete="off" value="${esc(nm.last)}"></div>
         <div class="field"><label for="lf-phone">Phone <span class="req">*</span></label><input id="lf-phone" name="phone" type="tel" required value="${esc(s.phone || '')}"></div>
         <div class="field"><label for="lf-email">Email</label><input id="lf-email" name="email" type="email" value="${esc(s.email || '')}"></div>
         <div class="field"><label for="lf-city">City</label><input id="lf-city" name="city" type="text" value="${esc(s.city || '')}"></div>
@@ -29,8 +38,11 @@
         <fieldset class="field full" style="border:0;padding:0;margin:0"><legend class="label-text" style="margin-bottom:6px">Target countries</legend><div class="checks">${countryChecks}</div>
           ${extraCountries.length ? `<input type="hidden" name="extraCountries" value="${esc(extraCountries.join(', '))}">` : ''}</fieldset>
         <div class="field"><label for="lf-course">Course</label><input id="lf-course" name="course" type="text" placeholder="e.g. MS Computer Science" value="${esc(s.course || '')}"></div>
-        <div class="field"><label for="lf-intake">Intake</label><input id="lf-intake" name="intake" type="text" placeholder="e.g. Fall 2027" value="${esc(s.intake || '')}"></div>
-        <div class="field"><label for="lf-budget">Budget</label><input id="lf-budget" name="budget" type="text" placeholder="e.g. ₹30–40 lakh" value="${esc(s.budget || '')}"></div>
+        <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label-text">Intake</legend>
+          <div class="pair"><select id="lf-intake" name="intakeSeason" aria-label="Intake season">${L.options(L.INTAKE_SEASONS, intake ? intake.season : '', { blank: 'Season' })}</select>
+          <select name="intakeYear" aria-label="Intake year">${L.options(years, intake ? intake.year : '', { blank: 'Year' })}</select></div>
+          ${legacyIntake ? `<span class="small soft">Saved earlier as “${esc(legacyIntake)}”. Pick a season and year to change it.</span>` : ''}</fieldset>
+        <div class="field"><label for="lf-budget">Budget</label><input id="lf-budget" name="budget" type="text" placeholder="e.g. ₹30 to 40 lakh" value="${esc(s.budget || '')}"></div>
         <div></div>
         <div class="form-section">Parent / guardian</div>
         <div class="field"><label for="lf-pn">Parent name</label><input id="lf-pn" name="parentName" type="text" value="${esc(s.parentName || '')}"></div>
@@ -41,7 +53,12 @@
         const data = L.formObject(fd);
         data.countries = [...(data.countries || []), ...String(data.extraCountries || '').split(',').map((c) => c.trim()).filter(Boolean)];
         delete data.extraCountries;
-        if (!data.fullName) throw new Error('Enter the student name.');
+        if (!data.firstName) throw new Error('Enter the first name.');
+        const season = data.intakeSeason || '', year = data.intakeYear || '';
+        delete data.intakeSeason; delete data.intakeYear;
+        if (!!season !== !!year) throw new Error('Choose both the intake season and year, or leave both empty.');
+        if (season) data.intake = `${season} ${year}`;
+        else if (!legacyIntake) data.intake = null;
         if (!data.phone) throw new Error('Enter a phone number.');
         if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) throw new Error('Enter a valid email or leave it blank.');
         if (data.managerId !== undefined) data.managerId = data.managerId ? Number(data.managerId) : null;

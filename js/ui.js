@@ -18,6 +18,18 @@
   L.ROLES = [['admin', 'Admin'], ['supervisor', 'Manager'], ['manager', 'Counsellor']]; // stored names: 'supervisor' is Manager, 'manager' is Counsellor
   L.isStaff = (u) => !!u && (u.role === 'admin' || u.role === 'supervisor'); // Admin or Manager: sees every student
   L.LEAD_SOURCES = ['Walk-in', 'Phone call', 'Website', 'Instagram', 'Facebook', 'Referral', 'Event / seminar', 'WhatsApp', 'Other'];
+  L.INTAKE_SEASONS = ['Fall', 'Spring', 'Summer', 'Winter'];
+  // "Fall 2027" -> { season: 'Fall', year: '2027' }; anything else is kept as it was typed
+  L.parseIntake = (v) => {
+    const m = /^\s*(Fall|Spring|Summer|Winter)\s+(\d{4})\s*$/i.exec(v || '');
+    return m ? { season: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), year: m[2] } : null;
+  };
+  // First, middle and last name. Older students only have a full name, so split it.
+  L.nameParts = (s) => {
+    if (s.firstName) return { first: s.firstName, middle: s.middleName || '', last: s.lastName || '' };
+    const w = String(s.fullName || '').trim().split(/\s+/).filter(Boolean);
+    return { first: w[0] || '', middle: w.length > 2 ? w.slice(1, -1).join(' ') : '', last: w.length > 1 ? w[w.length - 1] : '' };
+  };
   L.COUNTRIES = ['USA', 'Canada', 'UK', 'Ireland', 'Germany', 'Sweden', 'Netherlands', 'France', 'Switzerland', 'Singapore', 'Australia', 'New Zealand', 'Other'];
   L.DOC_TYPES = ['Passport', '10th marksheet', '12th marksheet', 'Degree certificate', 'Transcripts', 'IELTS / TOEFL / PTE scorecard',
     'GRE / GMAT scorecard', 'Resume / CV', 'SOP', 'LOR', 'Financial documents', 'Offer letter', 'Visa documents', 'Other'];
