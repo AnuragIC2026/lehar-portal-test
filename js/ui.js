@@ -56,6 +56,10 @@
       return lead + cap(part.slice(lead.length)).replace(/'([a-z])/g, (m, c) => (c === 's' ? m : `'${c.toUpperCase()}`));
     }).join('-')).join(' ');
   };
+  // Other names typed for a country on the list; the short name is kept (same as server/src/countries.js)
+  L.COUNTRY_ALIASES = { 'united kingdom': 'UK', 'great britain': 'UK', 'britain': 'UK', 'u.k.': 'UK', 'u.k': 'UK',
+    'united states': 'USA', 'united states of america': 'USA', 'us': 'USA', 'u.s.': 'USA', 'u.s': 'USA', 'u.s.a.': 'USA', 'u.s.a': 'USA', 'america': 'USA' };
+  L.countryNice = (v) => { const n = L.niceName(v).slice(0, 60); return L.COUNTRY_ALIASES[n.toLowerCase()] || n; };
   // Every country to offer: the built-in ones plus those Admins and Managers added (no "Other")
   L.countryList = () => (L.state.refs && L.state.refs.countries) || L.COUNTRIES.filter((c) => c !== 'Other');
   L.DOC_TYPES = ['Passport', '10th marksheet', '12th marksheet', 'Semester wise marksheet', 'Degree certificate',
@@ -113,6 +117,7 @@
     reports: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
     users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
     phases: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><path d="M5 8v8"/><path d="M10 6h10"/><path d="M10 18h10"/><path d="M10 12h10"/><circle cx="5" cy="12" r="2"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/>',
     university: '<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"/><path d="M21 9v6"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',

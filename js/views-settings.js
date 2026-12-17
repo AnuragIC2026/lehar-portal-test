@@ -209,6 +209,59 @@
     });
   };
 
+  /* ---------- Countries (Admin and Manager) ---------- */
+  // Built-in countries are fixed. Countries added from the lead form can be renamed (fixes a typo and
+  // moves every student and university over; renaming to an existing country merges them) or removed
+  // when nothing uses them.
+  L.views.countries = async (el) => {
+    const { countries } = await L.api.get('/settings/countries/details');
+    const added = countries.filter((c) => !c.builtIn);
+    const row = (c) => `<tr>
+        <td><span class="cell-title">${esc(c.name)}</span>${c.builtIn ? ' <span class="badge st-gray plain">Built in</span>' : ''}</td>
+        <td class="num">${c.studentCount}</td><td class="num">${c.universityCount}</td>
+        <td class="nowrap" style="text-align:right">${c.builtIn ? '' : `<button class="btn btn-sm" data-rename="${esc(c.id)}">Rename</button>
+          <button class="btn btn-sm btn-danger" data-remove="${esc(c.id)}">Remove</button>`}</td></tr>`;
+    el.innerHTML = `
+      <div class="page-head"><div><h1>Countries</h1><p class="sub">The target countries offered in the lead form and filters</p></div></div>
+      <section class="card">
+        <div class="card-body small muted">New countries are added from the lead form (tick Other and type the name). Use Rename to fix a spelling mistake. Renaming to a country that is already on the list joins the two, and every student and university moves to that name.</div>
+        <div class="table-wrap"><table><caption class="sr-only">Countries</caption>
+          <thead><tr><th>Country</th><th class="num">Students</th><th class="num">Universities</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>${added.length ? added.map(row).join('') : '<tr><td colspan="4" class="empty">No countries added yet. Tick Other in the lead form to add one.</td></tr>'}
+          ${countries.filter((c) => c.builtIn).map(row).join('')}</tbody></table></div>
+      </section>`;
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rename],[data-remove]');
+      if (!b) return;
+      const c = countries.find((x) => String(x.id) === (b.dataset.rename || b.dataset.remove));
+      const key = encodeURIComponent(c.id);
+      try {
+        if (b.dataset.rename) {
+          L.modal({
+            title: `Rename ${c.name}`, submitLabel: 'Rename',
+            body: `<div class="field"><label for="cn-n">Country name <span class="req">*</span></label><input id="cn-n" name="name" type="text" required list="cn-list" value="${esc(c.name)}">
+              <datalist id="cn-list">${countries.filter((x) => x.name !== c.name).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist>
+              <span class="help">Used by ${c.studentCount} student${c.studentCount === 1 ? '' : 's'} and ${c.universityCount} universit${c.universityCount === 1 ? 'y' : 'ies'}; they all move to the new name.</span></div>`,
+            onSubmit: async (fd) => {
+              const d = L.formObject(fd);
+              if (!String(d.name || '').trim()) throw new Error('Enter the country name.');
+              const res = await L.api.patch(`/settings/countries/${key}`, { name: d.name });
+              await L.loadRefs(true);
+              L.toast(res.message || 'Country renamed.');
+              L.refresh();
+            }
+          });
+        }
+        if (b.dataset.remove && await L.confirm(`Remove ${c.name}?`, 'It is taken off the country list. A country that students or universities use cannot be removed; rename it instead.', { confirmLabel: 'Remove' })) {
+          await L.api.del(`/settings/countries/${key}`);
+          await L.loadRefs(true);
+          L.toast('Country removed.');
+          L.refresh();
+        }
+      } catch (err) { L.fail(err); }
+    });
+  };
+
   /* ---------- Demo outbox ---------- */
   L.views.outbox = async (el) => {
     const { emails } = await L.api.get('/demo/outbox');

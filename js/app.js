@@ -47,6 +47,7 @@
     { re: /^\/settings\/users$/, view: 'users', nav: 'users', staff: true },
     { re: /^\/settings\/phases$/, view: 'phases', nav: 'phases', staff: true },
     { re: /^\/settings\/universities$/, view: 'universities', nav: 'universities', staff: true },
+    { re: /^\/settings\/countries$/, view: 'countries', nav: 'countries', staff: true },
     { re: /^\/outbox$/, view: 'outbox', nav: 'outbox', staff: true, demoOnly: true }
   ];
 
@@ -177,7 +178,8 @@
         '<div class="group">Settings</div>' +
         navLink('#/settings/users', 'users', 'users', user.role === 'admin' ? 'Users' : 'Counsellors') +
         navLink('#/settings/phases', 'phases', 'phases', 'Journey phases') +
-        navLink('#/settings/universities', 'universities', 'university', 'Universities');
+        navLink('#/settings/universities', 'universities', 'university', 'Universities') +
+        navLink('#/settings/countries', 'countries', 'globe', 'Countries');
       if (L.isDemo) html += navLink('#/outbox', 'outbox', 'mail', 'Demo outbox');
     }
     return html;

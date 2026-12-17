@@ -461,7 +461,7 @@
     const known = allCountries();
     const out = [];
     for (const raw of list || []) {
-      const name = L.niceName(raw).slice(0, 60);
+      const name = L.countryNice(raw);
       if (!name) continue;
       let found = name.toLowerCase() === 'other' ? 'Other'
         : known.find((k) => k.toLowerCase() === name.toLowerCase()) || keep.find((k) => k.toLowerCase() === name.toLowerCase());
@@ -475,7 +475,50 @@
     return out;
   }
   route('GET', '/settings/countries', () => ({ countries: allCountries() }));
-  const demoCountryName = (v) => { const t = L.niceName(v); return allCountries().find((k) => k.toLowerCase() === t.toLowerCase()) || t; };
+  const demoCountryName = (v) => { const t = L.countryNice(v); return allCountries().find((k) => k.toLowerCase() === t.toLowerCase()) || t; };
+  route('GET', '/settings/countries/details', (b, q, u) => {
+    requireRole(u, 'admin', 'supervisor');
+    return { countries: allCountries().map((name) => ({ id: (db.countries || []).includes(name) ? name : null, name, builtIn: !(db.countries || []).includes(name),
+      studentCount: db.students.filter((s) => (s.countries || []).includes(name)).length, universityCount: db.universities.filter((x) => x.country === name).length })) };
+  });
+  function demoReplaceCountry(from, to, u) {
+    let students = 0, universities = 0, kept = 0;
+    db.students.forEach((s) => {
+      if (!(s.countries || []).includes(from)) return;
+      s.countries = [...new Set(s.countries.map((c) => (c === from ? to : c)))]; students++;
+      log(s.id, u.id, 'details_changed', `Country renamed: ${from} → ${to}`);
+    });
+    db.universities.forEach((x) => {
+      if (x.country !== from) return;
+      if (db.universities.some((y) => y !== x && y.country === to && y.name.toLowerCase() === x.name.toLowerCase())) { kept++; return; }
+      x.country = to; universities++;
+    });
+    return { students, universities, kept };
+  }
+  route('PATCH', '/settings/countries/:id', (b, q, u, p) => {
+    requireRole(u, 'admin', 'supervisor');
+    const from = decodeURIComponent(p.id);
+    if (!(db.countries || []).includes(from)) throw httpErr(404, 'Only countries added in the portal can be renamed.');
+    const to = L.countryNice(b.name);
+    if (!to) throw httpErr(400, 'Enter the country name.');
+    const existing = allCountries().find((c) => c.toLowerCase() === to.toLowerCase() && c !== from);
+    const target = existing || to;
+    const r = demoReplaceCountry(from, target, u);
+    db.countries = db.countries.filter((c) => c !== from);
+    if (!existing) db.countries.push(target);
+    save();
+    const note = r.kept ? ` ${r.kept} universit${r.kept === 1 ? 'y was' : 'ies were'} already listed under ${target}, so ${r.kept === 1 ? 'it was' : 'they were'} left as ${from}.` : '';
+    return { ok: true, merged: !!existing, name: target, message: `${existing ? `Merged into ${target}` : `Renamed to ${target}`}. Updated ${r.students} student${r.students === 1 ? '' : 's'} and ${r.universities} universit${r.universities === 1 ? 'y' : 'ies'}.${note}` };
+  });
+  route('DELETE', '/settings/countries/:id', (b, q, u, p) => {
+    requireRole(u, 'admin', 'supervisor');
+    const name = decodeURIComponent(p.id);
+    if (!(db.countries || []).includes(name)) throw httpErr(404, 'Only countries added in the portal can be removed.');
+    const st = db.students.filter((s) => (s.countries || []).includes(name)).length, un = db.universities.filter((x) => x.country === name).length;
+    if (st || un) throw httpErr(409, `${name} is used by ${st} student${st === 1 ? '' : 's'} and ${un} universit${un === 1 ? 'y' : 'ies'}. Rename it to the right country instead; that moves them over.`);
+    db.countries = db.countries.filter((c) => c !== name); save();
+    return { ok: true };
+  });
 
   route('GET', '/settings/universities', () => ({
     universities: [...db.universities].sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name))
