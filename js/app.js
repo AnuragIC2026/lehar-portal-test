@@ -48,6 +48,7 @@
     { re: /^\/settings\/phases$/, view: 'phases', nav: 'phases', staff: true },
     { re: /^\/settings\/universities$/, view: 'universities', nav: 'universities', staff: true },
     { re: /^\/settings\/countries$/, view: 'countries', nav: 'countries', staff: true },
+    { re: /^\/search$/, view: 'search', nav: 'search' },
     { re: /^\/outbox$/, view: 'outbox', nav: 'outbox', staff: true, demoOnly: true }
   ];
 
@@ -125,6 +126,8 @@
       if (!app.querySelector('.shell')) app.innerHTML = shellHtml(user);
       else updateShell(user);
       markNav(r.nav);
+      const gs = app.querySelector('#gs-q');
+      if (gs && document.activeElement !== gs) gs.value = r.view === 'search' ? (query.q || '') : '';
       const main = app.querySelector('.page');
       main.innerHTML = '<div class="view"><div class="boot">Loading…</div></div>';
       target = main.firstElementChild;
@@ -163,6 +166,9 @@
           <a href="#/dashboard" aria-label="Lehar home">${L.logo({ variant: 'white', width: 76, className: 'logo' })}</a></div>
         ${L.isDemo ? `<div class="demo-bar"><strong>Demo</strong><span>Sample data stays in this browser. Emails appear in the Demo outbox instead of being sent.</span>
           <button class="btn btn-sm" data-action="reset-demo">Reset demo data</button></div>` : ''}
+        <div class="search-top"><form class="global-search" role="search" data-gsearch>
+          <label for="gs-q" class="sr-only">Search the portal</label>${L.icon('search', 'icon')}
+          <input id="gs-q" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Search students, Student ID, phone, university, documents, messages"></form></div>
         <main class="page" id="main"></main>
       </div>
       ${L.wavesBackground('app-waves')}
@@ -203,6 +209,23 @@
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
+
+  // The search box at the top of every page
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest('[data-gsearch]');
+    if (!f) return;
+    e.preventDefault();
+    const q = f.q.value.trim().slice(0, 100);
+    if (q.length < 2) { L.toast('Type at least 2 letters to search.'); return; }
+    L.go(`#/search?q=${encodeURIComponent(q)}`);
+  });
+  // Press / anywhere (outside a text box) to jump to the search box
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('.modal')) return;
+    const gs = document.getElementById('gs-q');
+    if (gs) { e.preventDefault(); gs.focus(); gs.select(); }
+  });
 
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-action]');

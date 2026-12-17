@@ -168,7 +168,7 @@
     sp('Karthik Iyer', 'Counselling', 'in_review', 'Second counselling session booked with parents.');
     const meera = s.students.find((x) => x.fullName === 'Meera Shetty');
     const rejectedDoc = s.documents.find((d) => d.studentId === meera.id && d.docType === 'Degree certificate');
-    if (rejectedDoc) { rejectedDoc.status = 'rejected'; rejectedDoc.reviewComment = 'Scan is cut off at the bottom — please re-upload the full page.'; }
+    if (rejectedDoc) { rejectedDoc.status = 'rejected'; rejectedDoc.reviewComment = 'Scan is cut off at the bottom. Please re-upload the full page.'; }
 
     // Admin set up the two counsellors
     log(null, admin.id, 'user_created', 'Added Counsellor Counsellor (counsellor@icsoln.com)', daysAgo(60, 10, 5));
@@ -475,6 +475,52 @@
     return out;
   }
   route('GET', '/settings/countries', () => ({ countries: allCountries() }));
+
+  // Search across the portal (same rules as server/src/routes/search.js): each person only finds what they can see
+  route('GET', '/search', (b, q, u) => {
+    const text = String(q.q || '').trim().replace(/\s+/g, ' ');
+    if (text.length < 2) throw httpErr(400, 'Type at least 2 letters to search.');
+    if (text.length > 100) throw httpErr(400, 'Please search with fewer than 100 letters.');
+    const needle = text.toLowerCase();
+    const has = (v) => v != null && String(Array.isArray(v) ? v.join(', ') : v).toLowerCase().includes(needle);
+    const matchOf = (row, fields) => {
+      for (const [k, label] of fields) {
+        const t = row[k] == null ? '' : String(Array.isArray(row[k]) ? row[k].join(', ') : row[k]);
+        const at = t.toLowerCase().indexOf(needle);
+        if (at === -1) continue;
+        const from = Math.max(0, at - 40), to = Math.min(t.length, at + needle.length + 60);
+        return { field: label, snippet: `${from > 0 ? '…' : ''}${t.slice(from, to)}${to < t.length ? '…' : ''}` };
+      }
+      return { field: null, snippet: null };
+    };
+    const N = 10;
+    const group = (rows, map) => ({ more: rows.length > N, items: rows.slice(0, N).map(map) });
+    const mine = visibleStudents(u);
+    const mineIds = new Set(mine.map((s) => s.id));
+    const SF = [['fullName', 'Name'], ['studentCode', 'Student ID'], ['phone', 'Phone'], ['email', 'Email'], ['city', 'City'], ['countries', 'Countries'],
+      ['course', 'Course'], ['intake', 'Intake'], ['leadSource', 'Lead source'], ['parentName', 'Parent name'], ['parentPhone', 'Parent phone'], ['notes', 'Notes']];
+    const students = mine.filter((s) => SF.some(([k]) => has(s[k]))).sort((a, c) => (a.updatedAt < c.updatedAt ? 1 : -1));
+    const apps = db.applications.filter((a) => mineIds.has(a.studentId)).map((a) => { const un = uniById(a.universityId) || {}; return { ...a, university: un.name, country: un.country }; })
+      .filter((a) => ['university', 'country', 'course', 'intake', 'note'].some((k) => has(a[k])));
+    const unis = db.universities.filter((x) => (isStaff(u) || x.active) && (has(x.name) || has(x.country))).sort((a, c) => a.name.localeCompare(c.name));
+    const docs = db.documents.filter((d) => mineIds.has(d.studentId) && (has(d.docType) || has(d.originalName) || has(d.reviewComment))).sort((a, c) => c.id - a.id);
+    const msgs = db.chat.filter((m) => (isStaff(u) || m.counsellorId === u.id) && has(m.body)).sort((a, c) => c.id - a.id);
+    const stu = (id) => db.students.find((s) => s.id === id) || {};
+    return {
+      q: text,
+      students: group(students, (s) => ({ id: s.id, studentCode: s.studentCode, fullName: s.fullName, phone: s.phone, city: s.city,
+        phaseName: (phaseById(s.currentPhaseId) || {}).name || null, managerName: userName(s.managerId), ...matchOf(s, SF) })),
+      applications: group(apps, (a) => ({ id: a.id, studentId: a.studentId, studentName: stu(a.studentId).fullName, studentCode: stu(a.studentId).studentCode,
+        university: a.university, country: a.country, status: a.status, course: a.course, intake: a.intake,
+        ...matchOf(a, [['university', 'University'], ['country', 'Country'], ['course', 'Course'], ['intake', 'Intake'], ['note', 'Note']]) })),
+      universities: group(unis, (x) => ({ id: x.id, name: x.name, country: x.country, active: x.active, applicationCount: db.applications.filter((a) => a.universityId === x.id).length })),
+      documents: group(docs, (d) => ({ id: d.id, studentId: d.studentId, studentName: stu(d.studentId).fullName, studentCode: stu(d.studentId).studentCode,
+        docType: d.docType, originalName: d.originalName, status: d.status, createdAt: d.createdAt,
+        ...matchOf(d, [['docType', 'Type'], ['originalName', 'File name'], ['reviewComment', 'Review comment']]) })),
+      messages: group(msgs, (m) => ({ id: m.id, counsellorId: m.counsellorId, counsellorName: userName(m.counsellorId), senderName: userName(m.senderId),
+        createdAt: m.createdAt, ...matchOf(m, [['body', 'Message']]) })),
+    };
+  });
   const demoCountryName = (v) => { const t = L.countryNice(v); return allCountries().find((k) => k.toLowerCase() === t.toLowerCase()) || t; };
   route('GET', '/settings/countries/details', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor');
