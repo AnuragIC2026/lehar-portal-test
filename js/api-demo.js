@@ -498,6 +498,19 @@
     if (q.intake) list = list.filter((s) => s.intake === q.intake);
     return { students: [...list].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).map(studentListItem) };
   });
+  // Duplicate check (same rule as the server): same phone (last 10 digits) or same email means the same student.
+  const phoneKey = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; };
+  function checkDuplicate(u, phone, email, exceptId = 0) {
+    const pk = phoneKey(phone), em = String(email || '').trim().toLowerCase();
+    const d = db.students.find((x) => x.id !== exceptId && ((pk && phoneKey(x.phone) === pk) || (em && String(x.email || '').trim().toLowerCase() === em)));
+    if (!d) return;
+    const field = pk && phoneKey(d.phone) === pk ? 'phone number' : 'email';
+    if (viewAll(u) || d.managerId === u.id) {
+      throw Object.assign(httpErr(409, `This ${field} is already used by ${d.fullName} (Student ID ${d.studentCode}). Open that student instead of adding a new one.`, 'duplicate'), { data: { studentId: d.id } });
+    }
+    throw httpErr(409, `This student is already registered (same ${field}). Please check with the Admin or Manager.`, 'duplicate');
+  }
+
   route('POST', '/students', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor', 'manager');
     const f = cleanStudent(b);
@@ -506,6 +519,7 @@
     let managerId;
     if (u.role === 'manager') managerId = u.id;
     else { managerId = validManager(b.managerId); if (managerId === undefined) throw httpErr(400, 'Choose an active counsellor.'); }
+    checkDuplicate(u, f.phone, f.email);
     const first = [...db.phases].filter((x) => x.active).sort((a, c) => a.sortOrder - c.sortOrder)[0];
     const st = { id: nextId('students'), fullName: null, firstName: null, middleName: null, lastName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
       budget: null, parentName: null, parentPhone: null, notes: null, ...f, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
@@ -542,6 +556,9 @@
       Object.assign(f, { firstName: first, middleName: middle, lastName: last, fullName: joinName(first, middle, last) });
     }
     if ('phone' in f && !f.phone) throw httpErr(400, 'Phone cannot be empty.');
+    const newPhone = 'phone' in f && phoneKey(f.phone) !== phoneKey(s.phone) ? f.phone : null;
+    const newEmail = 'email' in f && String(f.email || '').toLowerCase() !== String(s.email || '').toLowerCase() ? f.email : null;
+    if (newPhone || newEmail) checkDuplicate(u, newPhone, newEmail, s.id);
     const LABEL = { fullName: 'name', leadSource: 'lead source', parentName: 'parent name', parentPhone: 'parent phone' };
     const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '—' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
     const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
