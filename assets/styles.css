@@ -76,7 +76,14 @@ p { margin: 0; }
 .sidebar .me button { background: none; border: 0; color: var(--sky); padding: 4px 0; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; min-height: 32px; }
 .sidebar .me button:hover { color: #fff; }
 
-.main { grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-direction: column; }
+.main { grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-direction: column; position: relative; z-index: 1; }
+/* Faint wave lines behind the whole page (fixed, so they don't move while scrolling). Content sits on top. */
+.page-waves { position: fixed; top: 0; bottom: 0; left: 232px; right: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.page-waves svg { display: block; width: 100%; height: 100%; }
+/* Very faint white wave lines in the dark menu, just above the name and sign out links */
+.side-waves { position: relative; height: 70px; margin: auto -14px 0; pointer-events: none; flex: 0 0 auto; }
+.side-waves svg { display: block; width: 100%; height: 100%; }
+.side-waves + .me { margin-top: 0; }
 .demo-bar {
   background: #FFF3DC; color: #6B4100; font-size: 13px; padding: 8px 24px; border-bottom: 1px solid #F1DDB5;
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
@@ -315,6 +322,7 @@ a.bar-row:hover .fill { background: var(--navy); }
   .shell { display: flex; flex-direction: column; }
   .side-col, .side-track { display: contents; }
   .side-foot { display: none; }
+  .page-waves { left: 0; }
   .main { flex: 1 1 auto; }
   .sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s; z-index: 40; height: 100vh; }
   .shell.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.3); }

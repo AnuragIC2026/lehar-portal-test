@@ -148,10 +148,12 @@
   }
   function shellHtml(user) {
     return `<div class="shell" data-uid="${esc(user.id)}">
+      <div class="page-waves" aria-hidden="true">${L.PAGE_WAVES}</div>
       <div class="side-col"><div class="side-track">
       <aside class="sidebar" aria-label="Main menu">
         <div class="brand"><a href="#/dashboard" aria-label="Lehar home">${L.logo({ variant: 'white', width: 150 })}</a><div class="by">An initiative of Samudra Global</div></div>
         <nav class="nav" data-nav-links>${navLinks(user)}</nav>
+        <div class="side-waves" aria-hidden="true">${L.SIDE_WAVES}</div>
         <div class="me" data-me>${meHtml(user)}</div>
       </aside>
       </div><div class="side-foot"></div></div>
