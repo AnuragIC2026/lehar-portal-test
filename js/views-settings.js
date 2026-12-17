@@ -156,7 +156,7 @@
   /* ---------- Universities ---------- */
   L.views.universities = async (el, ctx) => {
     const { universities } = await L.api.get('/settings/universities');
-    const countries = [...new Set([...L.COUNTRIES.filter((c) => c !== 'Other'), ...universities.map((u) => u.country)])].sort();
+    const countries = [...new Set([...L.countryList(), ...universities.map((u) => u.country)])].sort();
     let filter = ctx.query.country || '';
     function rows() {
       const list = universities.filter((u) => !filter || u.country === filter);

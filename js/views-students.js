@@ -16,8 +16,12 @@
     if (intake && !years.includes(intake.year)) years.unshift(intake.year);
     const legacyIntake = s.intake && !intake ? s.intake : '';
     const managers = L.managers();
-    const countryChecks = L.COUNTRIES.map((c) => `<label><input type="checkbox" name="countries[]" value="${esc(c)}"${(s.countries || []).includes(c) ? ' checked' : ''}> ${esc(c)}</label>`).join('');
-    const extraCountries = (s.countries || []).filter((c) => !L.COUNTRIES.includes(c));
+    // Country tick boxes: the full list, then Other. Admins and Managers type a new country next to Other;
+    // it is added to the list for everyone. A Counsellor's Other is saved as "Other".
+    const canAddCountry = L.can.manageSettings(u);
+    const countryList = L.countryList();
+    const countryChecks = [...countryList, 'Other'].map((c) => `<label><input type="checkbox" name="countries[]" value="${esc(c)}"${(s.countries || []).includes(c) ? ' checked' : ''}${c === 'Other' ? ' data-other' : ''}> ${esc(c)}</label>`).join('');
+    const extraCountries = (s.countries || []).filter((c) => c !== 'Other' && !countryList.includes(c));
     const managerField = L.can.assignManager(u) ? `<div class="field"><label for="lf-mgr">Assigned counsellor</label>
         <select id="lf-mgr" name="managerId">${L.options(managers.map((m) => [m.id, m.name]), s.managerId, { blank: 'Not assigned yet' })}</select></div>`
       : (u.role === 'manager' && !student ? '<div class="field"><span class="label-text">Assigned counsellor</span><span class="muted">You</span></div>' : '');
@@ -36,7 +40,11 @@
         ${managerField || '<div></div>'}
         <div class="form-section">Preferences</div>
         <fieldset class="field full" style="border:0;padding:0;margin:0"><legend class="label-text" style="margin-bottom:6px">Target countries</legend><div class="checks">${countryChecks}</div>
-          ${extraCountries.length ? `<input type="hidden" name="extraCountries" value="${esc(extraCountries.join(', '))}">` : ''}</fieldset>
+          ${extraCountries.length ? `<input type="hidden" name="extraCountries" value="${esc(extraCountries.join(', '))}">` : ''}
+          ${canAddCountry ? `<div class="field" data-other-box${(s.countries || []).includes('Other') ? '' : ' hidden'} style="margin-top:10px;max-width:420px"><label for="lf-other">Other country <span class="req">*</span></label>
+            <input id="lf-other" name="otherCountry" type="text" autocomplete="off" placeholder="e.g. Japan">
+            <span class="help">Type the country name. For more than one, separate them with commas. It is added to the list for next time.</span></div>`
+          : '<span class="help">Country not listed? Tick Other and ask the Admin or a Manager to add it.</span>'}</fieldset>
         <div class="field"><label for="lf-course">Course</label><input id="lf-course" name="course" type="text" placeholder="e.g. MS Computer Science" value="${esc(s.course || '')}"></div>
         <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label-text">Intake</legend>
           <div class="pair"><select id="lf-intake" name="intakeSeason" aria-label="Intake season">${L.options(L.INTAKE_SEASONS, intake ? intake.season : '', { blank: 'Season' })}</select>
@@ -49,10 +57,26 @@
         <div class="field"><label for="lf-pp">Parent phone</label><input id="lf-pp" name="parentPhone" type="tel" value="${esc(s.parentPhone || '')}"></div>
         <div class="field full"><label for="lf-notes">Notes</label><textarea id="lf-notes" name="notes">${esc(s.notes || '')}</textarea></div>
       </div>`,
+      onOpen: (box) => {
+        // Show the "Other country" box only while Other is ticked
+        const other = box.querySelector('input[data-other]');
+        const otherBox = box.querySelector('[data-other-box]');
+        if (!other || !otherBox) return;
+        other.addEventListener('change', () => {
+          otherBox.hidden = !other.checked;
+          if (other.checked) box.querySelector('#lf-other').focus();
+        });
+      },
       onSubmit: async (fd) => {
         const data = L.formObject(fd);
         data.countries = [...(data.countries || []), ...String(data.extraCountries || '').split(',').map((c) => c.trim()).filter(Boolean)];
         delete data.extraCountries;
+        if (canAddCountry && data.countries.includes('Other')) {
+          const typed = String(data.otherCountry || '').split(',').map((c) => c.trim().replace(/\s+/g, ' ')).filter(Boolean);
+          if (!typed.length) throw new Error('Type the country name next to Other, or untick Other.');
+          data.countries = [...data.countries.filter((c) => c !== 'Other'), ...typed];
+        }
+        delete data.otherCountry;
         if (!data.firstName) throw new Error('Enter the first name.');
         const season = data.intakeSeason || '', year = data.intakeYear || '';
         delete data.intakeSeason; delete data.intakeYear;
@@ -62,12 +86,15 @@
         if (!data.phone) throw new Error('Enter a phone number.');
         if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) throw new Error('Enter a valid email or leave it blank.');
         if (data.managerId !== undefined) data.managerId = data.managerId ? Number(data.managerId) : null;
+        const addsCountry = data.countries.some((c) => c !== 'Other' && !countryList.includes(c));
         if (student) {
           await L.api.patch(`/students/${student.id}`, data);
+          if (addsCountry) await L.loadRefs(true); // new country now in every list
           L.toast('Details saved.');
           if (onDone) onDone(); else L.refresh();
         } else {
           const res = await L.api.post('/students', data);
+          if (addsCountry) await L.loadRefs(true);
           L.toast('Lead added.');
           L.go(`#/students/${res.student.id}`);
         }
@@ -95,7 +122,7 @@
           <div class="field search"><label for="f-q" class="sr-only">Search</label><input id="f-q" name="q" type="search" placeholder="Search name, Student ID, phone, email or city" value="${esc(q.q)}"></div>
           <div class="field"><label for="f-phase" class="sr-only">Phase</label><select id="f-phase" name="phase">${L.options(phases.map((p) => [p.id, p.name]), q.phase, { blank: 'All phases' })}</select></div>
           ${showManager ? `<div class="field"><label for="f-mgr" class="sr-only">Counsellor</label><select id="f-mgr" name="manager">${L.options([...L.managers().map((m) => [m.id, m.name]), ['none', 'Not assigned']], q.manager, { blank: 'All counsellors' })}</select></div>` : ''}
-          <div class="field"><label for="f-country" class="sr-only">Country</label><select id="f-country" name="country">${L.options(L.COUNTRIES.filter((c) => c !== 'Other'), q.country, { blank: 'All countries' })}</select></div>
+          <div class="field"><label for="f-country" class="sr-only">Country</label><select id="f-country" name="country">${L.options([...L.countryList(), 'Other'], q.country, { blank: 'All countries' })}</select></div>
           <div class="field"><label for="f-intake" class="sr-only">Intake</label><select id="f-intake" name="intake">${L.options(intakes, q.intake, { blank: 'All intakes' })}</select></div>
         </form>
         ${showManager ? `<div class="bulk-bar" data-bulk hidden>

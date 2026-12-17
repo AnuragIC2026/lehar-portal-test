@@ -122,7 +122,7 @@
             <span class="help">${canAddUni ? 'Not on the list? Choose “+ Add a new university”. It is saved for everyone to use next time.' : L.can.manageSettings(u) ? 'Not on the list? Add it under Settings → Universities.' : 'Not on the list? Ask an Admin or Manager to add it.'}</span></div>
           ${canAddUni ? `<div class="field" data-newuni hidden><label for="af-nu-name">New university name <span class="req">*</span></label><input id="af-nu-name" name="newUniName" type="text" autocomplete="off" placeholder="e.g. University of Sydney"></div>
           <div class="field" data-newuni hidden><label for="af-nu-country">Country <span class="req">*</span></label><input id="af-nu-country" name="newUniCountry" type="text" list="af-nu-countries" autocomplete="off" placeholder="e.g. Australia">
-            <datalist id="af-nu-countries">${[...new Set([...L.COUNTRIES.filter((c) => c !== 'Other'), ...L.state.refs.universities.map((x) => x.country)])].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>` : ''}
+            <datalist id="af-nu-countries">${[...new Set([...L.countryList(), ...L.state.refs.universities.map((x) => x.country)])].sort().map((c) => `<option value="${esc(c)}">`).join('')}</datalist></div>` : ''}
           <div class="field"><label for="af-course">Course</label><input id="af-course" name="course" type="text" value="${esc(a.course || '')}"></div>
           <div class="field"><label for="af-intake">Intake</label><input id="af-intake" name="intake" type="text" value="${esc(a.intake || '')}"></div>
           <div class="field"><label for="af-status">Status</label><select id="af-status" name="status">${L.options(L.APP_STATUS, a.status)}</select></div>

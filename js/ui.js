@@ -35,6 +35,29 @@
     return { first: w[0] || '', middle: w.length > 2 ? w.slice(1, -1).join(' ') : '', last: w.length > 1 ? w[w.length - 1] : '' };
   };
   L.COUNTRIES = ['USA', 'Canada', 'UK', 'Ireland', 'Germany', 'Sweden', 'Netherlands', 'France', 'Switzerland', 'Singapore', 'Australia', 'New Zealand', 'Other'];
+  // University and country names: each word starts with a capital except small joining words (of, and, the),
+  // short codes in capitals stay (USA, MIT). Same rule as server/src/textCase.js.
+  const NAME_SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'de', 'del', 'della', 'der', 'des', 'di', 'du', 'for', 'in', 'la', 'le', 'of', 'on', 'or', 'the', 'to', 'und', 'van', 'von', 'y']);
+
+  L.niceName = function (input) {
+    const text = String(input || '').trim().replace(/\s+/g, ' ');
+    if (!text) return '';
+    const letters = text.replace(/[^A-Za-z]/g, '');
+    const shouting = letters.length > 4 && letters === letters.toUpperCase() && text.includes(' ');
+    const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    return text.split(' ').map((word, i) => word.split('-').map((part) => {
+      const plain = part.replace(/[^A-Za-z]/g, '');
+      if (!plain) return part;
+      if (!shouting && plain.length > 1 && plain === plain.toUpperCase()) return part;      // USA, UK, MIT
+      if (!shouting && /[a-z][A-Z]/.test(part)) return part;                                 // McGill
+      const lower = part.toLowerCase();
+      if (i > 0 && NAME_SMALL_WORDS.has(lower)) return lower;                                           // of, and, the
+      const lead = part.match(/^[^A-Za-z]*/)[0];                                             // keep "(" or quotes in front
+      return lead + cap(part.slice(lead.length)).replace(/'([a-z])/g, (m, c) => (c === 's' ? m : `'${c.toUpperCase()}`));
+    }).join('-')).join(' ');
+  };
+  // Every country to offer: the built-in ones plus those Admins and Managers added (no "Other")
+  L.countryList = () => (L.state.refs && L.state.refs.countries) || L.COUNTRIES.filter((c) => c !== 'Other');
   L.DOC_TYPES = ['Passport', '10th marksheet', '12th marksheet', 'Semester wise marksheet', 'Degree certificate',
     'Provisional Degree Certificate (PDC)', 'Transcripts', 'IELTS / TOEFL / PTE scorecard', 'GRE / GMAT scorecard', 'APS certificate',
     'Resume / CV', 'Work experience letter', 'Internship letter', 'Extra curricular certificates', 'SOP', 'LOR',

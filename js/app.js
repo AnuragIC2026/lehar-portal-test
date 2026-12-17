@@ -12,8 +12,8 @@
   /* ---------- Reference data (phases, universities, users) ---------- */
   L.loadRefs = async function (force = false) {
     if (L.state.refs && !force) return L.state.refs;
-    const [ph, un, us] = await Promise.all([L.api.get('/settings/phases'), L.api.get('/settings/universities'), L.api.get('/users/lite')]);
-    L.state.refs = { phases: ph.phases, universities: un.universities, users: us.users };
+    const [ph, un, us, co] = await Promise.all([L.api.get('/settings/phases'), L.api.get('/settings/universities'), L.api.get('/users/lite'), L.api.get('/settings/countries')]);
+    L.state.refs = { phases: ph.phases, universities: un.universities, users: us.users, countries: co.countries };
     return L.state.refs;
   };
   L.managers = () => (L.state.refs ? L.state.refs.users.filter((u) => u.role === 'manager' && u.active) : []);

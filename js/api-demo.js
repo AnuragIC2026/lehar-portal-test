@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const DATA_VERSION = 10; // bump when the sample data changes shape, so browsers start fresh
+  const DATA_VERSION = 11; // bump when the sample data changes shape, so browsers start fresh
   const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
@@ -49,7 +49,7 @@
     return d.toISOString().slice(0, 19).replace('T', ' ');
   }
   function seed() {
-    const s = { v: DATA_VERSION, seq: {}, users: [], phases: [], universities: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
+    const s = { v: DATA_VERSION, seq: {}, users: [], phases: [], universities: [], countries: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
     const id = (t) => (s.seq[t] = (s.seq[t] || 0) + 1);
     const user = (name, email, password, role) => { const u = { id: id('users'), name, email, password, role, mustChange: false, active: true, createdAt: daysAgo(60), lastLoginAt: null }; s.users.push(u); return u; };
     // The three demo logins
@@ -454,14 +454,37 @@
   });
 
   // Universities
+  // Countries: built-in list plus those Admins and Managers added (same rules as server/src/countries.js)
+  const BASE_COUNTRIES = L.COUNTRIES.filter((c) => c !== 'Other');
+  const allCountries = () => [...BASE_COUNTRIES, ...[...(db.countries || [])].sort((a, b) => a.localeCompare(b))];
+  function resolveCountries(list, u, keep = []) {
+    const known = allCountries();
+    const out = [];
+    for (const raw of list || []) {
+      const name = L.niceName(raw).slice(0, 60);
+      if (!name) continue;
+      let found = name.toLowerCase() === 'other' ? 'Other'
+        : known.find((k) => k.toLowerCase() === name.toLowerCase()) || keep.find((k) => k.toLowerCase() === name.toLowerCase());
+      if (!found) {
+        if (!isStaff(u)) throw httpErr(400, `“${name}” is not on the country list. Only the Admin or a Manager can add a new country.`);
+        db.countries = db.countries || [];
+        db.countries.push(name); known.push(name); found = name;
+      }
+      if (!out.includes(found)) out.push(found);
+    }
+    return out;
+  }
+  route('GET', '/settings/countries', () => ({ countries: allCountries() }));
+  const demoCountryName = (v) => { const t = L.niceName(v); return allCountries().find((k) => k.toLowerCase() === t.toLowerCase()) || t; };
+
   route('GET', '/settings/universities', () => ({
     universities: [...db.universities].sort((a, b) => a.country.localeCompare(b.country) || a.name.localeCompare(b.name))
       .map((x) => ({ ...x, applicationCount: db.applications.filter((a) => a.universityId === x.id).length }))
   }));
   route('POST', '/settings/universities', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor');
-    const name = String(b.name || '').trim();
-    const country = String(b.country || '').trim();
+    const name = L.niceName(b.name);
+    const country = demoCountryName(b.country);
     if (!name || !country) throw httpErr(400, 'Enter the university name and country.');
     const existing = db.universities.find((x) => x.name.toLowerCase() === name.toLowerCase() && x.country.toLowerCase() === country.toLowerCase());
     if (existing) throw Object.assign(httpErr(409, 'That university is already on the list.'), { data: { id: existing.id } });
@@ -473,8 +496,8 @@
     requireRole(u, 'admin', 'supervisor');
     const un = uniById(Number(p.id));
     if (!un) throw httpErr(404, 'University not found.');
-    if (b.name !== undefined) { if (!String(b.name).trim()) throw httpErr(400, 'Name and country cannot be empty.'); un.name = String(b.name).trim(); }
-    if (b.country !== undefined) { if (!String(b.country).trim()) throw httpErr(400, 'Name and country cannot be empty.'); un.country = String(b.country).trim(); }
+    if (b.name !== undefined) { if (!String(b.name).trim()) throw httpErr(400, 'Name and country cannot be empty.'); un.name = L.niceName(b.name); }
+    if (b.country !== undefined) { if (!String(b.country).trim()) throw httpErr(400, 'Name and country cannot be empty.'); un.country = demoCountryName(b.country); }
     if (b.active !== undefined) un.active = !!b.active;
     save();
     return { ok: true };
@@ -494,7 +517,7 @@
     if (q.phase) list = list.filter((s) => s.currentPhaseId === Number(q.phase));
     if (q.manager === 'none') list = list.filter((s) => !s.managerId);
     else if (q.manager) list = list.filter((s) => s.managerId === Number(q.manager));
-    if (q.country) list = list.filter((s) => (s.countries || []).some((c) => c.toLowerCase().includes(q.country.toLowerCase())));
+    if (q.country) list = list.filter((s) => (s.countries || []).some((c) => c.toLowerCase() === q.country.toLowerCase()));
     if (q.intake) list = list.filter((s) => s.intake === q.intake);
     return { students: [...list].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).map(studentListItem) };
   });
@@ -520,6 +543,7 @@
     if (u.role === 'manager') managerId = u.id;
     else { managerId = validManager(b.managerId); if (managerId === undefined) throw httpErr(400, 'Choose an active counsellor.'); }
     checkDuplicate(u, f.phone, f.email);
+    if (f.countries) f.countries = resolveCountries(f.countries, u);
     const first = [...db.phases].filter((x) => x.active).sort((a, c) => a.sortOrder - c.sortOrder)[0];
     const st = { id: nextId('students'), fullName: null, firstName: null, middleName: null, lastName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
       budget: null, parentName: null, parentPhone: null, notes: null, ...f, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
@@ -559,6 +583,7 @@
     const newPhone = 'phone' in f && phoneKey(f.phone) !== phoneKey(s.phone) ? f.phone : null;
     const newEmail = 'email' in f && String(f.email || '').toLowerCase() !== String(s.email || '').toLowerCase() ? f.email : null;
     if (newPhone || newEmail) checkDuplicate(u, newPhone, newEmail, s.id);
+    if (f.countries) f.countries = resolveCountries(f.countries, u, s.countries || []);
     const LABEL = { fullName: 'name', leadSource: 'lead source', parentName: 'parent name', parentPhone: 'parent phone' };
     const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '—' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
     const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
