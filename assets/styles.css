@@ -1,4 +1,4 @@
-/* Lehar Portal — Samudra Global */
+/* Lehar Portal, Samudra Global */
 :root {
   --navy: #0B2A4A;
   --navy-2: #12385f;
@@ -198,7 +198,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .bar-row .fill { display: block; height: 100%; background: var(--ocean); border-radius: 6px; }
 .bar-row .count { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--navy); }
 a.bar-row { text-decoration: none; color: inherit; border-radius: 6px; padding: 2px 0; }
-a.bar-row:hover .fill { background: var(--navy); }
+a.bar-row:hover .fill { filter: brightness(.85); }
 .bar-row.zero .count { color: var(--soft); font-weight: 500; }
 
 /* ---------- Student page ---------- */
@@ -305,11 +305,26 @@ a.bar-row:hover .fill { background: var(--navy); }
 .outbox-item .body { margin-top: 6px; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
 
 .phase-list { list-style: none; margin: 0; padding: 0; }
-.phase-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line-2); }
+.phase-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) 150px 340px; gap: 10px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--line-2); }
 .phase-list li.hidden-phase { background: #FAFBFC; }
 .phase-list li.hidden-phase .pname { color: var(--soft); text-decoration: line-through; }
 .phase-list .num { font-weight: 700; color: var(--muted); text-align: center; }
 .phase-list .pname input { max-width: 340px; }
+.phase-list .pcolor select { width: auto; min-width: 110px; }
+.phase-list li > .row.nowrap { justify-content: flex-end; }
+
+/* ---------- Phase colours (tags, swatches; bars get the colour inline) ---------- */
+.ph-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--ph, #1C3F94); }
+.badge.ph-blue { background: #E7ECF8; color: #1C3F94; }   .ph-blue { --ph: #1C3F94; }
+.badge.ph-yellow { background: #FFF4CC; color: #6E5200; } .ph-yellow { --ph: #F2B705; }
+.badge.ph-orange { background: #FEEEDF; color: #9A4704; } .ph-orange { --ph: #F58220; }
+.badge.ph-green { background: #E3F5EB; color: #136B3C; }  .ph-green { --ph: #1E9E5A; }
+.badge.ph-red { background: #FCE6E6; color: #A12222; }    .ph-red { --ph: #D93838; }
+.badge.ph-purple { background: #F1E9FA; color: #5B2A8C; } .ph-purple { --ph: #7B3FB5; }
+.badge.ph-teal { background: #E0F4F4; color: #0A6262; }   .ph-teal { --ph: #0E8C8C; }
+.badge.ph-grey { background: #EEF0F4; color: #4A5468; }   .ph-grey { --ph: #8A94A6; }
+.badge[class*="ph-"]::before { background: var(--ph); }
+.journey .step-head .ph-swatch { margin-right: -2px; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
@@ -337,6 +352,8 @@ a.bar-row:hover .fill { background: var(--navy); }
   .timeline.card-body { padding: 4px 16px 8px; }
   .bar-row { grid-template-columns: 110px minmax(0, 1fr) 32px; }
   .hide-sm { display: none; }
+  .phase-list li { grid-template-columns: 30px minmax(0, 1fr); padding: 12px 16px; }
+  .phase-list li > .pcolor, .phase-list li > .row.nowrap { grid-column: 2; flex-wrap: wrap; justify-content: flex-start; }
 }
 @media (max-width: 520px) {
   .grid-4 { grid-template-columns: minmax(0, 1fr); }

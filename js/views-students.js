@@ -107,7 +107,9 @@
     const u = ctx.user;
     const refs = L.state.refs;
     const q = { q: ctx.query.q || '', phase: ctx.query.phase || '', manager: ctx.query.manager || '', country: ctx.query.country || '', intake: ctx.query.intake || '' };
-    const phases = refs.phases.filter((p) => p.active || String(p.id) === q.phase);
+    // Phase filter: the same rows as the dashboard chart, so Visa approved and Visa rejected can be picked on their own
+    const stages = L.stages(refs.phases.filter((p) => p.active || q.phase.split(',').some((t) => t.split(':')[0] === String(p.id))));
+    if (q.phase && !stages.some((r) => r.key === q.phase)) q.phase = '';
     const all = await L.api.get('/students');
     const intakes = [...new Set(all.students.map((s) => s.intake).filter(Boolean))].sort();
     const showManager = L.can.seeAllStudents(u);
@@ -120,7 +122,7 @@
       <section class="card">
         <form class="filters" data-filters role="search" aria-label="Filter students">
           <div class="field search"><label for="f-q" class="sr-only">Search</label><input id="f-q" name="q" type="search" placeholder="Search name, Student ID, phone, email or city" value="${esc(q.q)}"></div>
-          <div class="field"><label for="f-phase" class="sr-only">Phase</label><select id="f-phase" name="phase">${L.options(phases.map((p) => [p.id, p.name]), q.phase, { blank: 'All phases' })}</select></div>
+          <div class="field"><label for="f-phase" class="sr-only">Phase</label><select id="f-phase" name="phase">${L.options(stages.map((r) => [r.key, r.label]), q.phase, { blank: 'All phases' })}</select></div>
           ${showManager ? `<div class="field"><label for="f-mgr" class="sr-only">Counsellor</label><select id="f-mgr" name="manager">${L.options([...L.managers().map((m) => [m.id, m.name]), ['none', 'Not assigned']], q.manager, { blank: 'All counsellors' })}</select></div>` : ''}
           <div class="field"><label for="f-country" class="sr-only">Country</label><select id="f-country" name="country">${L.options([...L.countryList(), 'Other'], q.country, { blank: 'All countries' })}</select></div>
           <div class="field"><label for="f-intake" class="sr-only">Intake</label><select id="f-intake" name="intake">${L.options(intakes, q.intake, { blank: 'All intakes' })}</select></div>
@@ -196,12 +198,12 @@
       <tbody>${list.map((s) => `<tr class="clickable" data-id="${s.id}">
         ${showManager ? `<td class="check"><input type="checkbox" data-pick value="${s.id}" aria-label="Select ${esc(s.fullName)}"></td>` : ''}
         <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${s.studentCode ? `${esc(s.studentCode)} · ` : ''}${esc(s.phone || '')}${s.city ? ` · ${esc(s.city)}` : ''}</div></td>
-        <td>${L.phasePill(s.currentPhaseName)}</td>
+        <td>${L.phaseTag(s)}</td>
         ${showManager ? `<td class="hide-sm">${s.managerName ? esc(s.managerName) : '<span class="soft">Not assigned</span>'}</td>` : ''}
-        <td class="hide-sm">${esc((s.countries || []).join(', ') || '—')}</td>
-        <td class="hide-sm nowrap">${esc(s.intake || '—')}</td>
+        <td class="hide-sm">${esc((s.countries || []).join(', ') || '-')}</td>
+        <td class="hide-sm nowrap">${esc(s.intake || '-')}</td>
         <td class="num">${s.pendingDocs ? `<span class="badge st-in_review">${s.pendingDocs}</span>` : '<span class="soft">0</span>'}</td>
-        <td class="num">${s.applicationCount ? `${s.acceptedCount} / ${s.applicationCount}` : '<span class="soft">—</span>'}</td>
+        <td class="num">${s.applicationCount ? `${s.acceptedCount} / ${s.applicationCount}` : '<span class="soft">-</span>'}</td>
         <td class="hide-sm small soft nowrap">${esc(L.fmtDate(s.updatedAt))}</td></tr>`).join('')}</tbody></table></div>
       <p class="small soft" style="padding:10px 16px">${list.length} student${list.length === 1 ? '' : 's'} shown. “Offers” is accepted out of applications made.</p>`;
   }

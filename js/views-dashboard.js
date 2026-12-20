@@ -16,7 +16,7 @@
   }
   function greeting() {
     const h = Number(L.nowIST().slice(11, 13));
-    return h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    return h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening';
   }
   function waitingCard(students) {
     const needsReview = students.filter((s) => s.pendingDocs > 0).slice(0, 8);
@@ -38,7 +38,7 @@
     </section>`;
   }
   function phaseBars(rows) {
-    return rows.length ? L.bars(rows, { hrefFor: (r) => `#/students?phase=${r.id}` }) : '<p class="empty">No phases set up.</p>';
+    return rows.length ? L.bars(rows) : '<p class="empty">No phases set up.</p>';
   }
 
   L.views.dashboard = async (el, ctx) => {
@@ -54,8 +54,8 @@
       const [sum, act, list, team] = await Promise.all([
         L.api.get('/reports/summary'), L.api.get('/activity/recent?limit=10'), L.api.get('/students'), L.api.get('/activity/counsellors')
       ]);
-      const visaRate = sum.visa.approvalRate == null ? '—' : `${sum.visa.approvalRate}%`;
-      const phases = sum.byPhase.filter((p) => p.active || p.students).map((p) => ({ label: p.name, value: p.students, id: p.id }));
+      const visaRate = sum.visa.approvalRate == null ? '-' : `${sum.visa.approvalRate}%`;
+      const phases = L.phaseChartRows(L.state.refs.phases, sum.byPhase);
       const signedInToday = team.counsellors.filter((c) => c.active && c.lastLoginAt && c.lastLoginAt.slice(0, 10) === L.todayIST()).length;
       const activeCounsellors = team.counsellors.filter((c) => c.active).length;
       el.innerHTML = head('All students · Admin') + `
@@ -82,9 +82,7 @@
       const [list, act] = await Promise.all([L.api.get('/students'), L.api.get('/activity/recent?limit=10')]);
       const mine = list.students;
       const cutoff = new Date(Date.now() + 5.5 * 3600 * 1000 - 30 * 86400000).toISOString().slice(0, 19).replace('T', ' ');
-      const counts = {};
-      mine.forEach((s) => { counts[s.currentPhaseId] = (counts[s.currentPhaseId] || 0) + 1; });
-      const phases = L.state.refs.phases.filter((p) => p.active || counts[p.id]).map((p) => ({ label: p.name, value: counts[p.id] || 0, id: p.id }));
+      const phases = L.phaseChartRows(L.state.refs.phases, L.byPhaseFrom(L.state.refs.phases, mine));
       el.innerHTML = head('Students assigned to you · Counsellor') + `
         <div class="grid grid-4" style="margin-bottom:16px">
           ${kpi('My students', mine.length, 'Assigned to you by the Admin')}

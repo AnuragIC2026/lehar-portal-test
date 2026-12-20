@@ -29,7 +29,7 @@
               <div><h1>${esc(s.fullName)}</h1>
                 <div class="meta">${s.studentCode ? `<span class="sid">Student ID ${esc(s.studentCode)}</span>` : ''}<span>${esc(s.phone || '')}</span>${s.email ? `<span>${esc(s.email)}</span>` : ''}${s.city ? `<span>${esc(s.city)}</span>` : ''}
                   <span>Counsellor: ${s.managerName ? esc(s.managerName) : 'not assigned'}</span><span>Added ${esc(L.fmtDate(s.createdAt))}</span></div>
-                <div class="row" style="margin-top:10px"><span class="small muted">Current phase</span>${L.phasePill(s.currentPhaseName)}</div>
+                <div class="row" style="margin-top:10px"><span class="small muted">Current phase</span>${L.phaseTag({ ...s, currentPhaseStatus: (data.phases.find((p) => p.id === s.currentPhaseId) || {}).status })}</div>
               </div>
             </div>
             <div class="row">
@@ -65,7 +65,7 @@
           return `<li class="s-${p.status}${current ? ' current' : ''}">
             <span class="dot" aria-hidden="true">${dot}</span>
             <div class="step">
-              <div class="step-head"><span class="title">${esc(p.name)}</span>${L.statusBadge(L.PHASE_STATUS, p.status)}
+              <div class="step-head">${L.phaseSwatch(p.isVisaResult && (p.status === 'approved' || p.status === 'rejected') ? { color: p.status === 'approved' ? 'green' : 'red' } : L.state.refs.phases.find((x) => x.id === p.id))}<span class="title">${esc(p.name)}</span>${L.statusBadge(L.PHASE_STATUS, p.status)}
                 ${current ? '<span class="tag-current">Current</span>' : ''}${!p.active ? '<span class="small soft">(hidden phase)</span>' : ''}
                 <span class="spacer"></span>
                 ${canEdit && !current && p.active ? `<button class="btn btn-sm" data-act="make-current" data-phase="${p.id}">Make current</button>` : ''}
@@ -96,10 +96,10 @@
         <thead><tr><th>University</th><th>Course · intake</th><th>Status</th><th class="hide-sm">Applied</th><th class="hide-sm">Decision</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>${apps.map((a) => `<tr>
           <td><div class="cell-title">${esc(a.universityName)}</div><div class="small soft">${esc(a.country)}</div></td>
-          <td>${esc(a.course || '—')}<div class="small soft">${esc(a.intake || '')}</div></td>
+          <td>${esc(a.course || '-')}<div class="small soft">${esc(a.intake || '')}</div></td>
           <td>${L.statusBadge(L.APP_STATUS, a.status)}${a.note ? `<div class="small soft" style="margin-top:4px">${esc(a.note)}</div>` : ''}</td>
-          <td class="hide-sm nowrap">${esc(a.appliedOn ? L.fmtDate(a.appliedOn) : '—')}</td>
-          <td class="hide-sm nowrap">${esc(a.decisionOn ? L.fmtDate(a.decisionOn) : '—')}</td>
+          <td class="hide-sm nowrap">${esc(a.appliedOn ? L.fmtDate(a.appliedOn) : '-')}</td>
+          <td class="hide-sm nowrap">${esc(a.decisionOn ? L.fmtDate(a.decisionOn) : '-')}</td>
           <td class="nowrap" style="text-align:right">${canEdit ? `<button class="btn btn-sm" data-act="edit-app" data-id="${a.id}">Update</button>` : ''}
             ${L.can.delete(u) ? `<button class="btn btn-sm btn-danger" data-act="del-app" data-id="${a.id}" aria-label="Delete application to ${esc(a.universityName)}">${L.icon('trash')}</button>` : ''}</td>
         </tr>`).join('')}</tbody></table></div>`;
@@ -115,7 +115,7 @@
       const s = data.student;
       const a = app || { course: s.course, intake: s.intake, status: 'applied', appliedOn: L.todayIST() };
       L.modal({
-        title: app ? `Update application — ${app.universityName}` : 'Add application',
+        title: app ? `Update application: ${app.universityName}` : 'Add application',
         submitLabel: app ? 'Save' : 'Add application',
         body: `<div class="form-grid">
           <div class="field full"><label for="af-uni">University <span class="req">*</span></label><select id="af-uni" name="universityId" required>${uniOptions}</select>
@@ -224,7 +224,7 @@
           <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label-text" style="margin-bottom:6px">Decision</legend>
             <div class="checks">${[['approved', 'Approve'], ['rejected', 'Reject'], ['pending', 'Back to pending']].map(([v, t]) =>
               `<label><input type="radio" name="status" value="${v}"${doc.status === v || (doc.status === 'pending' && v === 'approved') ? ' checked' : ''}> ${t}</label>`).join('')}</div></fieldset>
-          <div class="field"><label for="rv-c">Comment</label><textarea id="rv-c" name="comment" placeholder="Required when rejecting — say what needs fixing">${esc(doc.reviewComment || '')}</textarea></div>`,
+          <div class="field"><label for="rv-c">Comment</label><textarea id="rv-c" name="comment" placeholder="Required when rejecting. Say what needs fixing.">${esc(doc.reviewComment || '')}</textarea></div>`,
         onOpen: (form) => form.querySelector('[data-open-doc]').addEventListener('click', () => L.api.openDocument(doc.id)),
         onSubmit: async (fd) => {
           const d = L.formObject(fd);
@@ -239,12 +239,12 @@
     /* ---------- Details and activity ---------- */
     function detailsPanel() {
       const s = data.student;
-      const row = (k, v) => `<div><dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="soft">—</span>'}</dd></div>`;
+      const row = (k, v) => `<div><dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="soft">-</span>'}</dd></div>`;
       return `<h2 style="margin-bottom:12px">Contact</h2><dl class="details-list">${row('Phone', s.phone)}${row('Email', s.email)}${row('City', s.city)}${row('Lead source', s.leadSource)}</dl>
         <h2 style="margin:22px 0 12px">Preferences</h2><dl class="details-list">${row('Target countries', (s.countries || []).join(', '))}${row('Course', s.course)}${row('Intake', s.intake)}${row('Budget', s.budget)}</dl>
         <h2 style="margin:22px 0 12px">Parent / guardian</h2><dl class="details-list">${row('Name', s.parentName)}${row('Phone', s.parentPhone)}</dl>
         <h2 style="margin:22px 0 12px">Other</h2><dl class="details-list">${row('Assigned counsellor', s.managerName || 'Not assigned')}${row('Added on', L.fmtDateTime(s.createdAt))}
-          <div style="grid-column:1/-1"><dt>Notes</dt><dd style="white-space:pre-wrap">${s.notes ? esc(s.notes) : '<span class="soft">—</span>'}</dd></div></dl>`;
+          <div style="grid-column:1/-1"><dt>Notes</dt><dd style="white-space:pre-wrap">${s.notes ? esc(s.notes) : '<span class="soft">-</span>'}</dd></div></dl>`;
     }
     function activityPanel() {
       if (!data.activity.length) return '<div class="empty">No activity yet.</div>';

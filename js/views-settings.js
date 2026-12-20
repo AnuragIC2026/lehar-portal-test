@@ -27,7 +27,7 @@
         <tbody>${users.map((x) => `<tr>
           <td><div class="cell-title">${esc(x.name)}${x.id === me.id ? ' <span class="small soft">(you)</span>' : ''}</div><div class="small soft">${esc(x.email)}</div></td>
           <td>${L.roleBadge(x.role)}</td>
-          <td class="num">${x.role === 'manager' ? x.studentCount : '<span class="soft">—</span>'}</td>
+          <td class="num">${x.role === 'manager' ? x.studentCount : '<span class="soft">-</span>'}</td>
           <td class="hide-sm small">${x.lastLoginAt ? esc(L.lastSeen(x.lastLoginAt)) : '<span class="soft">Never</span>'}</td>
           <td class="num hide-sm"><a href="#/activity?userId=${x.id}" aria-label="Sign-in history for ${esc(x.name)}">${x.logins30d || 0}</a></td>
           <td>${x.active ? (x.mustChangePassword ? '<span class="badge st-amber">Password not set yet</span>' : '<span class="badge st-green">Active</span>') : '<span class="badge st-gray">Deactivated</span>'}</td>
@@ -103,15 +103,17 @@
       <div class="page-head"><div><h1>Journey phases</h1><p class="sub">The steps every student goes through, in order</p></div>
         <div class="actions"><button class="btn btn-primary" data-add>${L.icon('plus')}Add phase</button></div></div>
       <section class="card">
-        <div class="card-body"><p class="muted small">Rename a phase by editing its name. Use the arrows to change the order. A phase students have already used is hidden instead of deleted, so their history stays intact. Mark one phase as the visa result so the visa approval rate can be reported.</p></div>
+        <div class="card-body"><p class="muted small">Rename a phase by editing its name and pick its colour for the charts and tags. Use the arrows to change the order. A phase students have already used is hidden instead of deleted, so their history stays intact. Mark one phase as the visa outcome: it shows as Visa approved (green) and Visa rejected (red), and students still waiting for the visa decision are counted with the phase before it.</p></div>
         <ol class="phase-list">${phases.map((p, i) => `<li class="${p.active ? '' : 'hidden-phase'}" data-id="${p.id}">
           <span class="num">${i + 1}</span>
           <span class="pname row"><label class="sr-only" for="pn-${p.id}">Phase ${i + 1} name</label><input id="pn-${p.id}" type="text" value="${esc(p.name)}" data-name="${p.id}">
-            ${p.isVisaResult ? '<span class="badge st-blue plain">Visa result</span>' : ''}${p.active ? '' : '<span class="badge st-gray plain">Hidden</span>'}</span>
+            ${p.isVisaResult ? '<span class="badge st-blue plain">Visa outcome</span>' : ''}${p.active ? '' : '<span class="badge st-gray plain">Hidden</span>'}</span>
+          <span class="pcolor row nowrap">${L.phaseSwatch(p)}<label class="sr-only" for="pc-${p.id}">${p.isVisaResult ? 'Colour while waiting for the visa decision' : `Colour of ${esc(p.name)}`}</label>
+            <select id="pc-${p.id}" data-color="${p.id}" title="${p.isVisaResult ? 'Colour while waiting. Approved is always green and rejected red.' : 'Colour in charts and tags'}">${L.options(L.PHASE_COLORS.map(([k, t]) => [k, t]), L.colorKey(p.color))}</select></span>
           <span class="row nowrap">
             <button class="icon-btn" data-up="${p.id}" aria-label="Move ${esc(p.name)} up"${i === 0 ? ' disabled' : ''}>${L.icon('up')}</button>
             <button class="icon-btn" data-down="${p.id}" aria-label="Move ${esc(p.name)} down"${i === phases.length - 1 ? ' disabled' : ''}>${L.icon('down')}</button>
-            ${p.isVisaResult ? '' : `<button class="btn btn-sm" data-visa="${p.id}">Set as visa result</button>`}
+            ${p.isVisaResult ? '' : `<button class="btn btn-sm" data-visa="${p.id}">Set as visa outcome</button>`}
             ${p.active ? `<button class="btn btn-sm btn-danger" data-remove="${p.id}">Remove</button>` : `<button class="btn btn-sm" data-show="${p.id}">Show again</button>`}
           </span></li>`).join('')}</ol>
       </section>`;
@@ -119,10 +121,18 @@
     const done = async (msg) => { await L.loadRefs(true); if (msg) L.toast(msg); L.refresh(); };
     el.querySelector('[data-add]').addEventListener('click', () => L.modal({
       title: 'Add phase', size: 'sm', submitLabel: 'Add',
-      body: '<div class="field"><label for="np-name">Phase name</label><input id="np-name" name="name" type="text" required placeholder="e.g. Loan approval"></div><p class="small muted">It is added at the end. Move it with the arrows afterwards.</p>',
-      onSubmit: async (fd) => { const name = String(fd.get('name') || '').trim(); if (!name) throw new Error('Enter a phase name.'); await L.api.post('/settings/phases', { name }); await done('Phase added.'); }
+      body: `<div class="field"><label for="np-name">Phase name</label><input id="np-name" name="name" type="text" required maxlength="80" placeholder="e.g. Loan approval"></div>
+        <div class="field"><label for="np-color">Colour</label><select id="np-color" name="color">${L.options(L.PHASE_COLORS.map(([k, t]) => [k, t]), 'blue')}</select></div>
+        <p class="small muted">It is added at the end. Move it with the arrows afterwards.</p>`,
+      onSubmit: async (fd) => { const name = String(fd.get('name') || '').trim(); if (!name) throw new Error('Enter a phase name.'); await L.api.post('/settings/phases', { name, color: fd.get('color') }); await done('Phase added.'); }
     }));
     el.addEventListener('change', async (e) => {
+      const col = e.target.closest('[data-color]');
+      if (col) {
+        try { await L.api.patch(`/settings/phases/${col.dataset.color}`, { color: col.value }); await done('Colour changed.'); }
+        catch (err) { L.fail(err); L.refresh(); }
+        return;
+      }
       const inp = e.target.closest('[data-name]');
       if (!inp) return;
       try { await L.api.patch(`/settings/phases/${inp.dataset.name}`, { name: inp.value }); await L.loadRefs(true); L.toast('Phase renamed.'); }
@@ -140,7 +150,7 @@
           await L.api.post('/settings/phases/reorder', { ids });
           await done();
         }
-        if (b.dataset.visa) { await L.api.patch(`/settings/phases/${b.dataset.visa}`, { isVisaResult: true }); await done('Visa result phase set.'); }
+        if (b.dataset.visa) { await L.api.patch(`/settings/phases/${b.dataset.visa}`, { isVisaResult: true }); await done('Visa outcome phase set.'); }
         if (b.dataset.show) { await L.api.patch(`/settings/phases/${b.dataset.show}`, { active: true }); await done('Phase shown again.'); }
         if (b.dataset.remove) {
           const p = phases.find((x) => x.id === Number(b.dataset.remove));
@@ -222,14 +232,28 @@
         <td class="nowrap" style="text-align:right">${c.builtIn ? '' : `<button class="btn btn-sm" data-rename="${esc(c.id)}">Rename</button>
           <button class="btn btn-sm btn-danger" data-remove="${esc(c.id)}">Remove</button>`}</td></tr>`;
     el.innerHTML = `
-      <div class="page-head"><div><h1>Countries</h1><p class="sub">The target countries offered in the lead form and filters</p></div></div>
+      <div class="page-head"><div><h1>Countries</h1><p class="sub">The target countries offered in the lead form and filters</p></div>
+        <div class="actions"><button class="btn btn-primary" data-add-country>${L.icon('plus')}Add country</button></div></div>
       <section class="card">
-        <div class="card-body small muted">New countries are added from the lead form (tick Other and type the name). Use Rename to fix a spelling mistake. Renaming to a country that is already on the list joins the two, and every student and university moves to that name.</div>
+        <div class="card-body small muted">Add a country with the Add country button, or from the lead form (tick Other and type the name). Use Rename to fix a spelling mistake. Renaming to a country that is already on the list joins the two, and every student and university moves to that name.</div>
         <div class="table-wrap"><table><caption class="sr-only">Countries</caption>
           <thead><tr><th>Country</th><th class="num">Students</th><th class="num">Universities</th><th><span class="sr-only">Actions</span></th></tr></thead>
-          <tbody>${added.length ? added.map(row).join('') : '<tr><td colspan="4" class="empty">No countries added yet. Tick Other in the lead form to add one.</td></tr>'}
+          <tbody>${added.length ? added.map(row).join('') : '<tr><td colspan="4" class="empty">No countries added yet. Use Add country to add one.</td></tr>'}
           ${countries.filter((c) => c.builtIn).map(row).join('')}</tbody></table></div>
       </section>`;
+    el.querySelector('[data-add-country]').addEventListener('click', () => L.modal({
+      title: 'Add country', size: 'sm', submitLabel: 'Add',
+      body: `<div class="field"><label for="cn-add">Country name <span class="req">*</span></label><input id="cn-add" name="name" type="text" required maxlength="60" autocomplete="off" placeholder="e.g. Japan">
+        <span class="help">Capitals are fixed for you, so "japan" is saved as Japan.</span></div>`,
+      onSubmit: async (fd) => {
+        const name = String(fd.get('name') || '').trim();
+        if (!name) throw new Error('Enter the country name.');
+        const res = await L.api.post('/settings/countries', { name });
+        await L.loadRefs(true);
+        L.toast(res.message || `${res.name} added.`);
+        L.refresh();
+      }
+    }));
     el.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-rename],[data-remove]');
       if (!b) return;
@@ -272,6 +296,6 @@
         <div class="small muted">To: ${esc(m.to.join(', '))}</div>
         <div class="body">${esc(m.title)}\n${esc((m.lines || []).join('\n'))}</div>
         ${m.studentId ? `<a class="small" href="#/students/${m.studentId}">Open student</a>` : ''}</div>`).join('')
-        : '<p class="empty">No emails yet. Try moving a student to another phase while signed in as Admin — the assigned counsellor gets an email.</p>'}</section>`;
+        : '<p class="empty">No emails yet. Try moving a student to another phase while signed in as Admin. The assigned counsellor gets an email.</p>'}</section>`;
   };
 })();

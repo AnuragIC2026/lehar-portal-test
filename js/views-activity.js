@@ -29,7 +29,7 @@
         <div style="margin-top:8px">${today ? '<span class="badge st-green">Signed in today</span>' : '<span class="badge st-gray">Not signed in today</span>'}</div>
         <dl class="mini-dl"><div><dt>Last sign-in</dt><dd>${esc(L.lastSeen(c.lastLoginAt))}</dd></div>
           <div><dt>Today</dt><dd>${c.actionsToday} change${c.actionsToday === 1 ? '' : 's'}</dd></div>
-          <div><dt>Last change</dt><dd>${c.lastActionAt ? esc(L.lastSeen(c.lastActionAt)) : '—'}</dd></div></dl>
+          <div><dt>Last change</dt><dd>${c.lastActionAt ? esc(L.lastSeen(c.lastActionAt)) : '-'}</dd></div></dl>
       </${tag}>`;
     }).join('')}</div>`;
   };
@@ -107,7 +107,7 @@
             <div class="small soft">${esc(l.email || '')}</div></td>
           <td>${L.loginBadge(l.event)}</td>
           <td class="hide-sm" title="${esc(l.userAgent || '')}">${esc(L.device(l.userAgent))}</td>
-          <td class="hide-sm small">${esc(l.ip || '—')}</td></tr>`).join('')}</tbody></table></div>${moreButton()}`;
+          <td class="hide-sm small">${esc(l.ip || '-')}</td></tr>`).join('')}</tbody></table></div>${moreButton()}`;
     }
     function actionTable() {
       if (!items.length) return '<div class="empty">No changes match these filters.</div>';
@@ -116,7 +116,7 @@
         <tbody>${items.map((a) => `<tr>
           <td class="nowrap">${esc(L.fmtDateTime(a.createdAt))}</td>
           <td><span class="cell-title">${esc(a.userName || 'Someone')}</span>${a.userRole ? `<div class="small soft">${esc(L.label(L.ROLES, a.userRole))}</div>` : ''}</td>
-          <td>${a.studentId ? `<a href="#/students/${a.studentId}">${esc(a.studentName || 'Student')}</a>` : '<span class="soft">—</span>'}</td>
+          <td>${a.studentId ? `<a href="#/students/${a.studentId}">${esc(a.studentName || 'Student')}</a>` : '<span class="soft">-</span>'}</td>
           <td>${esc(a.detail || a.action)}</td></tr>`).join('')}</tbody></table></div>${moreButton()}`;
     }
 

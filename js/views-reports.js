@@ -4,12 +4,13 @@
   const esc = L.esc;
   L.views = L.views || {};
 
-  const pct = (v) => (v == null ? '<span class="soft">—</span>' : `${v}%`);
+  const pct = (v) => (v == null ? '<span class="soft">-</span>' : `${v}%`);
 
   L.views.reports = async (el, ctx) => {
     const u = ctx.user;
     const sum = await L.api.get('/reports/summary');
-    const phases = sum.byPhase.filter((p) => p.active || p.students);
+    const phases = L.phaseChartRows(L.state.refs.phases, sum.byPhase);
+    const visaPhase = L.state.refs.phases.find((p) => p.isVisaResult);
     const v = sum.visa;
     el.innerHTML = `
       <div class="page-head">
@@ -19,13 +20,13 @@
       <div class="grid grid-2">
         <section class="card">
           <div class="card-head"><h2>Pipeline by phase</h2><span class="small muted">${sum.totals.students} students</span></div>
-          <div class="card-body">${L.bars(phases.map((p) => ({ label: p.name, value: p.students, id: p.id })), { hrefFor: (r) => `#/students?phase=${r.id}` })}</div>
+          <div class="card-body">${L.bars(phases)}</div>
         </section>
         <section class="card">
-          <div class="card-head"><h2>Visa outcomes</h2><span class="small muted">From the “Visa result” phase</span></div>
+          <div class="card-head"><h2>Visa outcomes</h2>${visaPhase ? `<span class="small muted">From the “${esc(visaPhase.name)}” phase</span>` : ''}</div>
           <div class="card-body">
             <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
-              ${mini('Approval rate', v.approvalRate == null ? '—' : `${v.approvalRate}%`)}${mini('Approved', v.approved)}${mini('Rejected', v.rejected)}${mini('Waiting', v.in_review + v.pending)}
+              ${mini('Approval rate', v.approvalRate == null ? '-' : `${v.approvalRate}%`)}${mini('Approved', v.approved)}${mini('Rejected', v.rejected)}${mini('Waiting', v.in_review + v.pending)}
             </div>
             <h3 style="margin:20px 0 10px">Lead sources</h3>
             ${sum.leadSources.length ? L.bars(sum.leadSources.map((s) => ({ label: s.source, value: s.students })), {}) : '<p class="muted">No leads yet.</p>'}

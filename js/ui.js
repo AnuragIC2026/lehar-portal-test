@@ -69,7 +69,60 @@
   L.label = (pairs, key) => (pairs.find((p) => p[0] === key) || [key, key])[1];
   L.statusBadge = (pairs, key) => `<span class="badge st-${esc(key)}">${esc(L.label(pairs, key))}</span>`;
   L.roleBadge = (role) => `<span class="badge plain role-${esc(role)}">${esc(L.label(L.ROLES, role))}</span>`;
-  L.phasePill = (name) => name ? `<span class="badge phase-pill">${esc(name)}</span>` : '<span class="soft">—</span>';
+  L.phasePill = (name) => name ? `<span class="badge phase-pill">${esc(name)}</span>` : '<span class="soft">-</span>';
+
+  /* ---------- Phase colours ----------
+     Each phase has a colour (Admin and Manager can change it in Journey phases).
+     The visa outcome phase is shown as two rows: Visa approved (green) and Visa rejected (red).
+     Students still waiting for the visa decision are counted with the phase just before it (Visa apply). */
+  L.PHASE_COLORS = [['blue', 'Blue', '#1C3F94'], ['yellow', 'Yellow', '#F2B705'], ['orange', 'Orange', '#F58220'], ['green', 'Green', '#1E9E5A'],
+    ['red', 'Red', '#D93838'], ['purple', 'Purple', '#7B3FB5'], ['teal', 'Teal', '#0E8C8C'], ['grey', 'Grey', '#8A94A6']];
+  L.colorKey = (c) => (L.PHASE_COLORS.some((x) => x[0] === c) ? c : 'blue');
+  L.colorHex = (c) => L.PHASE_COLORS.find((x) => x[0] === L.colorKey(c))[2];
+  const phaseRef = (id) => ((L.state && L.state.refs && L.state.refs.phases) || []).find((p) => p.id === id);
+  // Tag for a student's current phase: "Visa approved" or "Visa rejected" once the visa decision is in.
+  L.phaseTag = (s) => {
+    const p = phaseRef(s.currentPhaseId);
+    if (!p) return L.phasePill(s.currentPhaseName);
+    if (p.isVisaResult && (s.currentPhaseStatus === 'approved' || s.currentPhaseStatus === 'rejected')) {
+      const ok = s.currentPhaseStatus === 'approved';
+      return `<span class="badge ph-${ok ? 'green' : 'red'}">${ok ? 'Visa approved' : 'Visa rejected'}</span>`;
+    }
+    return `<span class="badge ph-${L.colorKey(p.color)}">${esc(p.name)}</span>`;
+  };
+  L.phaseSwatch = (p) => `<span class="ph-swatch ph-${L.colorKey(p && p.color)}" aria-hidden="true"></span>`;
+  /* Rows of the "Students by phase" chart and the phase filter, built from the phases in order.
+     Each row has a key the student list understands: "12" (in phase 12), "12:approved", "12:rejected" or "12:waiting". */
+  L.stages = (phases) => {
+    const rows = [];
+    phases.forEach((p) => {
+      if (!p.isVisaResult) { rows.push({ key: String(p.id), label: p.name, color: L.colorKey(p.color), phaseId: p.id }); return; }
+      const prev = rows[rows.length - 1];
+      if (prev) prev.key += `,${p.id}:waiting`;
+      else rows.push({ key: `${p.id}:waiting`, label: `${p.name}, waiting`, color: L.colorKey(p.color), phaseId: p.id });
+      rows.push({ key: `${p.id}:approved`, label: 'Visa approved', color: 'green', phaseId: p.id });
+      rows.push({ key: `${p.id}:rejected`, label: 'Visa rejected', color: 'red', phaseId: p.id });
+    });
+    return rows;
+  };
+  // How many students each row holds. byPhase: [{ id, students, approved, rejected, waiting }]
+  L.stageValue = (row, byPhase) => row.key.split(',').reduce((n, t) => {
+    const [id, part] = t.split(':');
+    const p = byPhase.find((x) => String(x.id) === id);
+    return n + (p ? Number(part ? p[part] || 0 : p.students || 0) : 0);
+  }, 0);
+  // Count students into the same shape as the server's byPhase (used where the counsellor's own list is counted).
+  L.byPhaseFrom = (phases, students) => phases.map((p) => {
+    const mine = students.filter((s) => s.currentPhaseId === p.id);
+    const approved = mine.filter((s) => s.currentPhaseStatus === 'approved').length;
+    const rejected = mine.filter((s) => s.currentPhaseStatus === 'rejected').length;
+    return { id: p.id, students: mine.length, approved, rejected, waiting: mine.length - approved - rejected };
+  });
+  // Bars for the chart: phases that are in use or still have students.
+  L.phaseChartRows = (phases, byPhase) => {
+    const shown = phases.filter((p) => p.active || (byPhase.find((x) => x.id === p.id) || {}).students);
+    return L.stages(shown).map((r) => ({ label: r.label, value: L.stageValue(r, byPhase), color: L.colorHex(r.color), href: `#/students?phase=${encodeURIComponent(r.key)}` }));
+  };
 
   /* ---------- Dates (all values are IST strings "YYYY-MM-DD HH:MM:SS" or "YYYY-MM-DD") ---------- */
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -79,11 +132,11 @@
   }
   L.fmtDate = (s) => {
     const p = parts(s);
-    return p ? `${p.d} ${MONTHS[p.mo - 1]} ${p.y}` : '—';
+    return p ? `${p.d} ${MONTHS[p.mo - 1]} ${p.y}` : '-';
   };
   L.fmtDateTime = (s) => {
     const p = parts(s);
-    if (!p) return '—';
+    if (!p) return '-';
     if (p.h == null) return L.fmtDate(s);
     const ampm = p.h >= 12 ? 'pm' : 'am';
     const h12 = p.h % 12 || 12;
@@ -262,11 +315,12 @@
     const max = Math.max(1, ...rows.map((r) => r.value));
     return `<div class="bars">${rows.map((r) => {
       const pct = r.value ? Math.max(2, Math.round((r.value / max) * 100)) : 0;
-      const tag = hrefFor ? 'a' : 'div';
-      const href = hrefFor ? ` href="${esc(hrefFor(r))}"` : '';
+      const link = r.href || (hrefFor ? hrefFor(r) : '');
+      const tag = link ? 'a' : 'div';
+      const href = link ? ` href="${esc(link)}"` : '';
       return `<${tag} class="bar-row${r.value ? '' : ' zero'}"${href} aria-label="${esc(r.label)}: ${r.value}">
         <span class="name" title="${esc(r.label)}">${esc(r.label)}</span>
-        <span class="track"><span class="fill" style="width:${pct}%;${r.color ? `background:${r.color}` : ''}"></span></span>
+        <span class="track"><span class="fill" style="width:${pct}%;${r.color && /^#[0-9A-Fa-f]{6}$/.test(r.color) ? `background:${r.color}` : ''}"></span></span>
         <span class="count">${r.value}</span></${tag}>`;
     }).join('')}</div>`;
   };

@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const DATA_VERSION = 11; // bump when the sample data changes shape, so browsers start fresh
+  const DATA_VERSION = 12; // bump when the sample data changes shape, so browsers start fresh
   const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
@@ -60,8 +60,9 @@
     // Manager: sees and runs everything like an Admin, but cannot manage users or delete
     const supervisor = user('Manager', 'manager@icsoln.com', 'Manager123', 'supervisor');
 
-    ['Lead', 'Counselling', 'Document review', 'University shortlist', 'Applications', 'SOP / LOR', 'Offer', 'Visa apply', 'Visa result', 'Pre-departure', 'Departed']
-      .forEach((name, i) => s.phases.push({ id: id('phases'), name, sortOrder: i + 1, isVisaResult: name === 'Visa result', active: true }));
+    [['Lead', 'blue'], ['Counselling', 'blue'], ['University shortlist', 'yellow'], ['Documents', 'yellow'], ['Applications', 'yellow'],
+      ['Offer', 'orange'], ['Visa apply', 'orange'], ['Visa outcome', 'orange'], ['Pre-departure', 'purple'], ['Departed', 'purple']]
+      .forEach(([name, color], i) => s.phases.push({ id: id('phases'), name, sortOrder: i + 1, color, isVisaResult: name === 'Visa outcome', active: true }));
     const P = (name) => s.phases.find((p) => p.name === name).id;
 
     [['Arizona State University', 'USA'], ['University of Texas at Dallas', 'USA'], ['Northeastern University', 'USA'], ['University of Illinois Chicago', 'USA'],
@@ -81,13 +82,15 @@
     const people = [
       ['Ananya Rao', '98450 11223', 'Bengaluru', 'Walk-in', ['USA'], 'MS Computer Science', 'Fall 2027', '₹40 to 50 lakh', 'Suresh Rao', manager, 'Lead', 2],
       ['Karthik Iyer', '99001 44556', 'Bengaluru', 'Instagram', ['Canada'], 'PG Diploma, Project Management', 'Fall 2027', '₹20 to 25 lakh', 'Lakshmi Iyer', priya, 'Counselling', 5],
-      ['Meera Shetty', '98862 77889', 'Mangaluru', 'Referral', ['UK', 'Ireland'], 'MSc Data Science', 'Fall 2027', '₹25 to 30 lakh', 'Ramesh Shetty', manager, 'Document review', 12],
+      ['Meera Shetty', '98862 77889', 'Mangaluru', 'Referral', ['UK', 'Ireland'], 'MSc Data Science', 'Fall 2027', '₹25 to 30 lakh', 'Ramesh Shetty', manager, 'Documents', 12],
       ['Rohan Gowda', '97411 22334', 'Mysuru', 'Website', ['Germany'], 'MSc Mechanical Engineering', 'Winter 2027', '₹15 to 20 lakh', 'Manjunath Gowda', priya, 'University shortlist', 20],
       ['Sneha Kulkarni', '98440 55667', 'Hubballi', 'Event / seminar', ['USA', 'Canada'], 'MS Business Analytics', 'Fall 2027', '₹40 lakh', 'Vinay Kulkarni', manager, 'Applications', 34],
-      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Phone call', ['Australia'], 'Master of IT', 'Spring 2027', '₹35 lakh', 'Sunil Menon', priya, 'SOP / LOR', 41],
+      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Phone call', ['Australia'], 'Master of IT', 'Spring 2027', '₹35 lakh', 'Sunil Menon', priya, 'Applications', 41],
       ['Divya Prakash', '97390 11447', 'Bengaluru', 'Referral', ['UK'], 'MSc Finance', 'Spring 2027', '₹30 lakh', 'Prakash K', manager, 'Offer', 55],
       ['Nikhil Reddy', '98455 66771', 'Kolar', 'Walk-in', ['Canada'], 'MEng Electrical', 'Spring 2027', '₹30 lakh', 'Srinivas Reddy', priya, 'Visa apply', 70],
-      ['Pooja Hegde', '99860 33448', 'Udupi', 'Instagram', ['Ireland'], 'MSc Marketing', 'Spring 2027', '₹25 lakh', 'Ganesh Hegde', manager, 'Visa result', 90],
+      ['Pooja Hegde', '99860 33448', 'Udupi', 'Instagram', ['Ireland'], 'MSc Marketing', 'Spring 2027', '₹25 lakh', 'Ganesh Hegde', manager, 'Visa outcome', 90],
+      ['Rahul Nayak', '98804 56123', 'Mangaluru', 'Website', ['Canada'], 'PG Diploma, Data Analytics', 'Spring 2027', '₹22 lakh', 'Prakash Nayak', priya, 'Visa outcome', 95],
+      ['Kavya Joshi', '97425 31870', 'Dharwad', 'Referral', ['UK'], 'MSc International Business', 'Spring 2027', '₹28 lakh', 'Anil Joshi', manager, 'Visa outcome', 100],
       ['Varun Bhat', '97412 99001', 'Bengaluru', 'Website', ['USA'], 'MS Data Science', 'Fall 2026', '₹45 lakh', 'Mohan Bhat', priya, 'Pre-departure', 150],
       ['Ishita Sharma', '98451 20202', 'Bengaluru', 'Referral', ['New Zealand'], 'Master of Engineering', 'Summer 2026', '₹28 lakh', 'Ajay Sharma', manager, 'Departed', 220],
       ['Farhan Ali', '99000 12121', 'Bengaluru', 'Facebook', ['Australia', 'New Zealand'], 'Master of Nursing', 'Summer 2027', '₹30 lakh', 'Imran Ali', null, 'Lead', 1]
@@ -112,19 +115,19 @@
       });
       st.updatedAt = s.studentPhases.filter((x) => x.studentId === st.id).map((x) => x.updatedAt).sort().pop() || createdAt;
       if (reached >= 2) {
-        docsFor.slice(0, phaseName === 'Document review' ? docsFor.length : Math.min(docsFor.length, reached + 1)).forEach((t, k) => {
-          const pending = phaseName === 'Document review' && k >= 3;
+        docsFor.slice(0, phaseName === 'Documents' ? docsFor.length : Math.min(docsFor.length, reached + 1)).forEach((t, k) => {
+          const pending = phaseName === 'Documents' && k >= 3;
           const at = daysAgo(Math.max(0, added - 6 - k), 15, 10 + k);
-          s.documents.push({ id: id('documents'), studentId: st.id, phaseId: P('Document review'), docType: t,
+          s.documents.push({ id: id('documents'), studentId: st.id, phaseId: P('Documents'), docType: t,
             originalName: `${fullName.split(' ')[0]}_${t.replace(/[^A-Za-z0-9]+/g, '_')}.pdf`, mime: 'application/pdf', sizeBytes: 180000 + k * 53000,
             status: pending ? 'pending' : 'approved', reviewComment: null, uploadedBy: (mgr || admin).id, reviewedBy: pending ? null : (mgr || admin).id,
             createdAt: at, reviewedAt: pending ? null : at, dataUrl: null });
         });
       }
-      if (reached >= ORDER.indexOf(P('SOP / LOR'))) {
+      if (reached >= ORDER.indexOf(P('Documents'))) {
         const at = daysAgo(Math.max(0, added - 20), 16, 40);
-        s.documents.push({ id: id('documents'), studentId: st.id, phaseId: P('SOP / LOR'), docType: 'SOP', originalName: `${fullName.split(' ')[0]}_SOP_v2.pdf`,
-          mime: 'application/pdf', sizeBytes: 96000, status: phaseName === 'SOP / LOR' ? 'pending' : 'approved', reviewComment: null,
+        s.documents.push({ id: id('documents'), studentId: st.id, phaseId: P('Documents'), docType: 'SOP', originalName: `${fullName.split(' ')[0]}_SOP_v2.pdf`,
+          mime: 'application/pdf', sizeBytes: 96000, status: phaseName === 'Documents' ? 'pending' : 'approved', reviewComment: null,
           uploadedBy: (mgr || admin).id, reviewedBy: null, createdAt: at, reviewedAt: null, dataUrl: null });
       }
     });
@@ -161,10 +164,12 @@
       const row = s.studentPhases.find((x) => x.studentId === st.id && x.phaseId === P(phase));
       row.status = status; row.note = note;
     };
-    sp('Varun Bhat', 'Visa result', 'approved', 'F-1 visa approved at Chennai consulate.');
-    sp('Ishita Sharma', 'Visa result', 'approved', 'Student visa granted.');
-    sp('Pooja Hegde', 'Visa result', 'in_review', 'Biometrics done; waiting for decision.');
-    sp('Meera Shetty', 'Document review', 'in_review', 'Transcripts and IELTS scorecard still to check.');
+    sp('Varun Bhat', 'Visa outcome', 'approved', 'F-1 visa approved at Chennai consulate.');
+    sp('Ishita Sharma', 'Visa outcome', 'approved', 'Student visa granted.');
+    sp('Pooja Hegde', 'Visa outcome', 'in_review', 'Biometrics done; waiting for decision.');
+    sp('Rahul Nayak', 'Visa outcome', 'approved', 'Study permit approved.');
+    sp('Kavya Joshi', 'Visa outcome', 'rejected', 'Refused on funds. Planning to reapply with a fresh bank statement.');
+    sp('Meera Shetty', 'Documents', 'in_review', 'Transcripts and IELTS scorecard still to check.');
     sp('Karthik Iyer', 'Counselling', 'in_review', 'Second counselling session booked with parents.');
     const meera = s.students.find((x) => x.fullName === 'Meera Shetty');
     const rejectedDoc = s.documents.find((d) => d.studentId === meera.id && d.docType === 'Degree certificate');
@@ -249,7 +254,7 @@
     if (important) db.users.filter((u) => isStaff(u) && u.active && u.id !== actor.id).forEach((u) => to.push(u.email));
     const recipients = [...new Set(to)];
     if (!recipients.length) return;
-    db.outbox.unshift({ id: nextId('outbox'), to: recipients, subject: `[Lehar] ${subject} — ${student.fullName}`, title,
+    db.outbox.unshift({ id: nextId('outbox'), to: recipients, subject: `[Lehar] ${subject}: ${student.fullName}`, title,
       lines: [...lines, `By ${actor.name}`], studentId: student.id, createdAt: now() });
     db.outbox = db.outbox.slice(0, 200);
   }
@@ -270,12 +275,14 @@
     return m ? m.id : undefined;
   }
   const PHASE_STATUSES = ['pending', 'in_review', 'approved', 'rejected'];
+  const PHASE_COLOR_KEYS = ['blue', 'yellow', 'orange', 'green', 'red', 'purple', 'teal', 'grey'];
   const APP_STATUSES = ['applied', 'accepted', 'rejected', 'waitlisted'];
 
   function studentListItem(s) {
     const p = phaseById(s.currentPhaseId);
     const apps = db.applications.filter((a) => a.studentId === s.id);
-    return { ...s, managerName: userName(s.managerId), currentPhaseName: p ? p.name : null,
+    const row = db.studentPhases.find((x) => x.studentId === s.id && x.phaseId === s.currentPhaseId);
+    return { ...s, managerName: userName(s.managerId), currentPhaseName: p ? p.name : null, currentPhaseStatus: row ? row.status : null,
       pendingDocs: db.documents.filter((d) => d.studentId === s.id && d.status === 'pending').length,
       applicationCount: apps.length, acceptedCount: apps.filter((a) => a.status === 'accepted').length };
   }
@@ -424,7 +431,8 @@
     requireRole(u, 'admin', 'supervisor');
     const name = String(b.name || '').trim();
     if (!name) throw httpErr(400, 'Enter a phase name.');
-    const ph = { id: nextId('phases'), name, sortOrder: Math.max(0, ...db.phases.map((x) => x.sortOrder)) + 1, isVisaResult: false, active: true };
+    if (b.color !== undefined && !PHASE_COLOR_KEYS.includes(b.color)) throw httpErr(400, 'Pick one of the colours on the list.');
+    const ph = { id: nextId('phases'), name: name.slice(0, 80), sortOrder: Math.max(0, ...db.phases.map((x) => x.sortOrder)) + 1, color: b.color || 'blue', isVisaResult: false, active: true };
     db.phases.push(ph); save();
     return { id: ph.id };
   });
@@ -433,6 +441,7 @@
     const ph = phaseById(Number(p.id));
     if (!ph) throw httpErr(404, 'Phase not found.');
     if (b.name !== undefined) { const n = String(b.name).trim(); if (!n) throw httpErr(400, 'Phase name cannot be empty.'); ph.name = n; }
+    if (b.color !== undefined) { if (!PHASE_COLOR_KEYS.includes(b.color)) throw httpErr(400, 'Pick one of the colours on the list.'); ph.color = b.color; }
     if (b.active !== undefined) ph.active = !!b.active;
     if (b.isVisaResult !== undefined) { if (b.isVisaResult) db.phases.forEach((x) => { x.isVisaResult = false; }); ph.isVisaResult = !!b.isVisaResult; }
     save();
@@ -475,6 +484,19 @@
     return out;
   }
   route('GET', '/settings/countries', () => ({ countries: allCountries() }));
+  route('POST', '/settings/countries', (b, q, u) => {
+    requireRole(u, 'admin', 'supervisor');
+    const raw = String(b.name ?? '');
+    if (raw.includes(',')) throw httpErr(400, 'Add one country at a time, without commas.');
+    const name = L.countryNice(raw);
+    if (!name) throw httpErr(400, 'Enter the country name.');
+    if (name.toLowerCase() === 'other') throw httpErr(400, '“Other” is already an option in the lead form. Enter the country name.');
+    const existing = allCountries().find((c) => c.toLowerCase() === name.toLowerCase());
+    if (existing) throw httpErr(409, `${existing} is already on the list.`);
+    db.countries = db.countries || [];
+    db.countries.push(name); save();
+    return { ok: true, name, message: `${name} added. It now shows in the lead form and the filters.` };
+  });
 
   // Search across the portal (same rules as server/src/routes/search.js): each person only finds what they can see
   route('GET', '/search', (b, q, u) => {
@@ -603,7 +625,14 @@
   route('GET', '/students', (b, q, u) => {
     let list = visibleStudents(u);
     if (q.q) { const t = q.q.toLowerCase(); list = list.filter((s) => [s.fullName, s.studentCode, s.phone, s.email, s.city].some((v) => String(v || '').toLowerCase().includes(t))); }
-    if (q.phase) list = list.filter((s) => s.currentPhaseId === Number(q.phase));
+    if (q.phase) {
+      // Same filter as the server: "12", "12:approved", "12:rejected", "12:waiting", or several joined by commas
+      const tokens = String(q.phase).slice(0, 200).split(',').map((t) => /^(\d{1,9})(?::(approved|rejected|waiting))?$/.exec(t.trim()));
+      if (tokens.length > 6 || tokens.some((m) => !m)) throw httpErr(400, 'Unknown phase filter.');
+      const statusOf = (s) => { const r = db.studentPhases.find((x) => x.studentId === s.id && x.phaseId === s.currentPhaseId); return r ? r.status : 'pending'; };
+      const okPart = (st, part) => (part === 'waiting' ? st === 'pending' || st === 'in_review' : st === part);
+      list = list.filter((s) => tokens.some((m) => s.currentPhaseId === Number(m[1]) && (!m[2] || okPart(statusOf(s), m[2]))));
+    }
     if (q.manager === 'none') list = list.filter((s) => !s.managerId);
     else if (q.manager) list = list.filter((s) => s.managerId === Number(q.manager));
     if (q.country) list = list.filter((s) => (s.countries || []).some((c) => c.toLowerCase() === q.country.toLowerCase()));
@@ -640,7 +669,7 @@
     db.students.push(st);
     log(st.id, u.id, 'lead_created', `Lead added (${st.leadSource || 'source not set'})`);
     notify({ student: st, actor: u, subject: 'New lead', title: 'New lead assigned',
-      lines: [`Phone: ${st.phone}`, `Interested in: ${st.countries.join(', ') || '—'} · ${st.course || '—'} · ${st.intake || '—'}`], important: true });
+      lines: [`Phone: ${st.phone}`, `Interested in: ${st.countries.join(', ') || '-'} · ${st.course || '-'} · ${st.intake || '-'}`], important: true });
     save();
     return { student: studentListItem(st) };
   });
@@ -674,7 +703,7 @@
     if (newPhone || newEmail) checkDuplicate(u, newPhone, newEmail, s.id);
     if (f.countries) f.countries = resolveCountries(f.countries, u, s.countries || []);
     const LABEL = { fullName: 'name', leadSource: 'lead source', parentName: 'parent name', parentPhone: 'parent phone' };
-    const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '—' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
+    const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '-' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
     const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
       .map((k) => (k === 'notes' ? 'notes' : `${LABEL[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${short(s[k])} → ${short(f[k])}`));
     let reassigned = false;
@@ -735,7 +764,7 @@
       if (prevStatus !== b.status) {
         const important = ph.isVisaResult && (b.status === 'approved' || b.status === 'rejected');
         notify({ student: s, actor: u, subject: important ? `Visa ${b.status === 'approved' ? 'approved' : 'rejected'}` : `${ph.name} ${STATUS_LABEL[b.status].toLowerCase()}`,
-          title: important ? 'Visa result' : 'Phase status changed', lines: [detail], important });
+          title: important ? 'Visa outcome' : 'Phase status changed', lines: [detail], important });
       }
     }
     save();
@@ -854,7 +883,12 @@
     const students = visibleStudents(u);
     const ids = new Set(students.map((s) => s.id));
     const byPhase = [...db.phases].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
-      .map((p) => ({ id: p.id, name: p.name, active: p.active, students: students.filter((s) => s.currentPhaseId === p.id).length }));
+      .map((p) => {
+        const here = students.filter((s) => s.currentPhaseId === p.id);
+        const st = (s) => (db.studentPhases.find((x) => x.studentId === s.id && x.phaseId === p.id) || {}).status;
+        const approved = here.filter((s) => st(s) === 'approved').length, rejected = here.filter((s) => st(s) === 'rejected').length;
+        return { id: p.id, name: p.name, active: p.active, color: p.color, isVisaResult: p.isVisaResult, students: here.length, approved, rejected, waiting: here.length - approved - rejected };
+      });
     const managers = db.users.filter((x) => x.role === 'manager' && x.active && (u.role !== 'manager' || x.id === u.id)).sort((a, b) => a.name.localeCompare(b.name));
     const byManager = managers.map((m) => {
       const mine = db.students.filter((s) => s.managerId === m.id).map((s) => s.id);
@@ -1106,7 +1140,7 @@
           rows: db.applications.map((a) => { const s = db.students.find((x) => x.id === a.studentId) || {}; const un = uniById(a.universityId) || {};
             return [s.studentCode, s.fullName, un.name, un.country, a.course, a.intake, STATUS_LABEL[a.status], a.appliedOn, a.decisionOn, a.note]; })
             .sort((a, b) => String(a[1]).localeCompare(String(b[1]))) },
-        { name: 'Pipeline', columns: [{ header: 'Phase', width: 24 }, { header: 'Students', width: 12 }], rows: sum.byPhase.filter((p) => p.active || p.students).map((p) => [p.name, p.students]) },
+        { name: 'Pipeline', columns: [{ header: 'Phase', width: 24 }, { header: 'Students', width: 12 }], rows: L.stages(sum.byPhase.filter((p) => p.active || p.students)).map((r) => [r.label, L.stageValue(r, sum.byPhase)]) },
         { name: 'Counsellors', columns: [{ header: 'Counsellor', width: 22 }, { header: 'Students', width: 10 }, { header: 'Documents to review', width: 20 },
           { header: 'Awaiting university decision', width: 28 }, { header: 'Offers accepted', width: 16 }],
           rows: sum.byManager.map((m) => [m.name, m.students, m.pendingDocs, m.awaitingDecision, m.accepted]) },
