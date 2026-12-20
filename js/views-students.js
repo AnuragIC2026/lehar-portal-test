@@ -51,7 +51,7 @@
           <select name="intakeYear" aria-label="Intake year">${L.options(years, intake ? intake.year : '', { blank: 'Year' })}</select></div>
           ${legacyIntake ? `<span class="small soft">Saved earlier as “${esc(legacyIntake)}”. Pick a season and year to change it.</span>` : ''}</fieldset>
         <div class="field"><label for="lf-budget">Budget</label><input id="lf-budget" name="budget" type="text" placeholder="e.g. ₹30 to 40 lakh" value="${esc(s.budget || '')}"></div>
-        <div></div>
+        ${student ? `<div class="field"><label for="lf-enr">Student enrolled</label><select id="lf-enr" name="enrolled">${L.options([['no', 'No'], ['yes', 'Yes']], s.enrolled ? 'yes' : 'no')}</select></div>` : '<div></div>'}
         <div class="form-section">Parent / guardian</div>
         <div class="field"><label for="lf-pn">Parent name</label><input id="lf-pn" name="parentName" type="text" value="${esc(s.parentName || '')}"></div>
         <div class="field"><label for="lf-pp">Parent phone</label><input id="lf-pp" name="parentPhone" type="tel" value="${esc(s.parentPhone || '')}"></div>
@@ -85,6 +85,7 @@
         else if (!legacyIntake) data.intake = null;
         if (!data.phone) throw new Error('Enter a phone number.');
         if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) throw new Error('Enter a valid email or leave it blank.');
+        if (data.enrolled !== undefined) data.enrolled = data.enrolled === 'yes';
         if (data.managerId !== undefined) data.managerId = data.managerId ? Number(data.managerId) : null;
         const addsCountry = data.countries.some((c) => c !== 'Other' && !countryList.includes(c));
         if (student) {
@@ -106,7 +107,7 @@
   L.views.students = async (el, ctx) => {
     const u = ctx.user;
     const refs = L.state.refs;
-    const q = { q: ctx.query.q || '', phase: ctx.query.phase || '', manager: ctx.query.manager || '', country: ctx.query.country || '', intake: ctx.query.intake || '' };
+    const q = { q: ctx.query.q || '', phase: ctx.query.phase || '', manager: ctx.query.manager || '', country: ctx.query.country || '', intake: ctx.query.intake || '', enrolled: ctx.query.enrolled || '' };
     // Phase filter: the same rows as the dashboard chart, so Visa approved and Visa rejected can be picked on their own
     const stages = L.stages(refs.phases.filter((p) => p.active || q.phase.split(',').some((t) => t.split(':')[0] === String(p.id))));
     if (q.phase && !stages.some((r) => r.key === q.phase)) q.phase = '';
@@ -126,6 +127,7 @@
           ${showManager ? `<div class="field"><label for="f-mgr" class="sr-only">Counsellor</label><select id="f-mgr" name="manager">${L.options([...L.managers().map((m) => [m.id, m.name]), ['none', 'Not assigned']], q.manager, { blank: 'All counsellors' })}</select></div>` : ''}
           <div class="field"><label for="f-country" class="sr-only">Country</label><select id="f-country" name="country">${L.options([...L.countryList(), 'Other'], q.country, { blank: 'All countries' })}</select></div>
           <div class="field"><label for="f-intake" class="sr-only">Intake</label><select id="f-intake" name="intake">${L.options(intakes, q.intake, { blank: 'All intakes' })}</select></div>
+          <div class="field"><label for="f-enr" class="sr-only">Student enrolled</label><select id="f-enr" name="enrolled">${L.options([['yes', 'Enrolled: Yes'], ['no', 'Enrolled: No']], q.enrolled, { blank: 'Enrolled: All' })}</select></div>
         </form>
         ${showManager ? `<div class="bulk-bar" data-bulk hidden>
           <strong data-bulk-count>0 selected</strong>
@@ -193,12 +195,13 @@
     if (!list.length) return `<div class="empty">${total ? 'No students match these filters.' : 'No students yet. Use “Add lead” to add the first one.'}</div>`;
     return `<div class="table-wrap"><table>
       <caption class="sr-only">Students</caption>
-      <thead><tr>${showManager ? '<th class="check"><input type="checkbox" data-pick-all aria-label="Select all students shown"></th>' : ''}<th>Student</th><th>Phase</th>${showManager ? '<th class="hide-sm">Counsellor</th>' : ''}<th class="hide-sm">Countries</th><th class="hide-sm">Intake</th>
+      <thead><tr>${showManager ? '<th class="check"><input type="checkbox" data-pick-all aria-label="Select all students shown"></th>' : ''}<th>Student</th><th>Phase</th><th>Enrolled</th>${showManager ? '<th class="hide-sm">Counsellor</th>' : ''}<th class="hide-sm">Countries</th><th class="hide-sm">Intake</th>
         <th class="num">Docs to review</th><th class="num">Offers</th><th class="hide-sm">Updated</th></tr></thead>
       <tbody>${list.map((s) => `<tr class="clickable" data-id="${s.id}">
         ${showManager ? `<td class="check"><input type="checkbox" data-pick value="${s.id}" aria-label="Select ${esc(s.fullName)}"></td>` : ''}
         <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${s.studentCode ? `${esc(s.studentCode)} · ` : ''}${esc(s.phone || '')}${s.city ? ` · ${esc(s.city)}` : ''}</div></td>
         <td>${L.phaseTag(s)}</td>
+        <td>${L.enrolledBadge(s.enrolled)}</td>
         ${showManager ? `<td class="hide-sm">${s.managerName ? esc(s.managerName) : '<span class="soft">Not assigned</span>'}</td>` : ''}
         <td class="hide-sm">${esc((s.countries || []).join(', ') || '-')}</td>
         <td class="hide-sm nowrap">${esc(s.intake || '-')}</td>

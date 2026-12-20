@@ -93,6 +93,7 @@
     }
     return `<span class="badge ph-${L.colorKey(p.color)}">${esc(p.name)}</span>`;
   };
+  L.enrolledBadge = (v) => (v ? '<span class="badge st-approved">Yes</span>' : '<span class="badge st-gray plain">No</span>');
   L.phaseSwatch = (p) => `<span class="ph-swatch ph-${L.colorKey(p && p.color)}" aria-hidden="true"></span>`;
   /* Rows of the "Students by phase" chart and the phase filter, built from the phases in order.
      Each row has a key the student list understands: "12" (in phase 12), "12:approved", "12:rejected" or "12:waiting". */
@@ -288,7 +289,7 @@
   L.can = {
     manageSettings: (u) => L.isStaff(u),
     manageUsers: (u) => u.role === 'admin',
-    addLead: (u) => L.isStaff(u) || u.role === 'manager',
+    addLead: (u) => L.isStaff(u), // only the Admin and Managers add leads
     editStudent: (u, s) => L.isStaff(u) || (u.role === 'manager' && s && s.managerId === u.id),
     delete: (u) => u.role === 'admin', // applications and documents
     deleteStudent: (u) => L.isStaff(u),

@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const DATA_VERSION = 12; // bump when the sample data changes shape, so browsers start fresh
+  const DATA_VERSION = 13; // bump when the sample data changes shape, so browsers start fresh
   const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
@@ -102,6 +102,7 @@
       const [firstName, lastName] = fullName.split(' ');
       const st = { id: id('students'), fullName, firstName, middleName: null, lastName, phone, email: `${fullName.split(' ')[0].toLowerCase()}.${fullName.split(' ')[1].toLowerCase()}@example.com`,
         city, leadSource, countries, course, intake, budget, parentName, parentPhone: phone.replace(/^9/, '8'), notes: null,
+        enrolled: ['Pre-departure', 'Departed'].includes(phaseName) || fullName === 'Rahul Nayak',
         managerId: mgr ? mgr.id : null, currentPhaseId: P(phaseName), createdBy: (mgr || admin).id, createdAt, updatedAt: createdAt };
       s.students.push(st);
       log(st.id, (mgr || admin).id, 'lead_created', `Lead added (${leadSource})`, createdAt);
@@ -637,6 +638,8 @@
     else if (q.manager) list = list.filter((s) => s.managerId === Number(q.manager));
     if (q.country) list = list.filter((s) => (s.countries || []).some((c) => c.toLowerCase() === q.country.toLowerCase()));
     if (q.intake) list = list.filter((s) => s.intake === q.intake);
+    if (q.enrolled === 'yes') list = list.filter((s) => s.enrolled);
+    else if (q.enrolled === 'no') list = list.filter((s) => !s.enrolled);
     return { students: [...list].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).map(studentListItem) };
   });
   // Duplicate check (same rule as the server): same phone (last 10 digits) or same email means the same student.
@@ -653,7 +656,7 @@
   }
 
   route('POST', '/students', (b, q, u) => {
-    requireRole(u, 'admin', 'supervisor', 'manager');
+    requireRole(u, 'admin', 'supervisor'); // only the Admin and Managers add leads
     const f = cleanStudent(b);
     if (!f.firstName || !f.phone) throw httpErr(400, 'First name and phone are required.');
     f.fullName = joinName(f.firstName, f.middleName, f.lastName);
@@ -664,7 +667,7 @@
     if (f.countries) f.countries = resolveCountries(f.countries, u);
     const first = [...db.phases].filter((x) => x.active).sort((a, c) => a.sortOrder - c.sortOrder)[0];
     const st = { id: nextId('students'), fullName: null, firstName: null, middleName: null, lastName: null, phone: null, email: null, city: null, leadSource: null, countries: [], course: null, intake: null,
-      budget: null, parentName: null, parentPhone: null, notes: null, ...f, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
+      budget: null, parentName: null, parentPhone: null, notes: null, ...f, enrolled: false, managerId, currentPhaseId: first ? first.id : null, createdBy: u.id, createdAt: now(), updatedAt: now() };
     st.studentCode = nextStudentCode(db, st.createdAt);
     db.students.push(st);
     log(st.id, u.id, 'lead_created', `Lead added (${st.leadSource || 'source not set'})`);
@@ -707,6 +710,10 @@
     const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
       .map((k) => (k === 'notes' ? 'notes' : `${LABEL[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${short(s[k])} → ${short(f[k])}`));
     let reassigned = false;
+    if (b.enrolled !== undefined) {
+      if (typeof b.enrolled !== 'boolean') throw httpErr(400, 'Enrolled must be Yes or No.');
+      if (!!s.enrolled !== b.enrolled) { changes.push(`student enrolled: ${s.enrolled ? 'Yes' : 'No'} → ${b.enrolled ? 'Yes' : 'No'}`); f.enrolled = b.enrolled; }
+    }
     if (b.managerId !== undefined && isStaff(u)) {
       const m = validManager(b.managerId);
       if (m === undefined) throw httpErr(400, 'Choose an active counsellor.');
@@ -1132,9 +1139,9 @@
         { name: 'Students', columns: [{ header: 'Student ID', width: 12 }, { header: 'Name', width: 24 }, { header: 'Phone', width: 15 }, { header: 'Email', width: 28 },
           { header: 'City', width: 14 }, { header: 'Lead source', width: 14 }, { header: 'Countries', width: 22 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Budget', width: 14 }, { header: 'Parent', width: 18 }, { header: 'Parent phone', width: 15 },
-          { header: 'Counsellor', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Applications', width: 12 }, { header: 'Accepted', width: 10 }, { header: 'Added on', width: 18 }],
+          { header: 'Counsellor', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Enrolled', width: 10 }, { header: 'Applications', width: 12 }, { header: 'Accepted', width: 10 }, { header: 'Added on', width: 18 }],
           rows: [...db.students].sort((a, b) => String(a.studentCode).localeCompare(String(b.studentCode))).map((s) => { const it = studentListItem(s); return [s.studentCode, s.fullName, s.phone, s.email, s.city, s.leadSource,
-            (s.countries || []).join(', '), s.course, s.intake, s.budget, s.parentName, s.parentPhone, it.managerName, ph(s.currentPhaseId), it.applicationCount, it.acceptedCount, s.createdAt]; }) },
+            (s.countries || []).join(', '), s.course, s.intake, s.budget, s.parentName, s.parentPhone, it.managerName, ph(s.currentPhaseId), s.enrolled ? 'Yes' : 'No', it.applicationCount, it.acceptedCount, s.createdAt]; }) },
         { name: 'Applications', columns: [{ header: 'Student ID', width: 12 }, { header: 'Student', width: 24 }, { header: 'University', width: 34 }, { header: 'Country', width: 14 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Status', width: 12 }, { header: 'Applied on', width: 12 }, { header: 'Decision on', width: 12 }, { header: 'Note', width: 30 }],
           rows: db.applications.map((a) => { const s = db.students.find((x) => x.id === a.studentId) || {}; const un = uniById(a.universityId) || {};

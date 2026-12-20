@@ -78,7 +78,9 @@ p { margin: 0; }
 
 .main { grid-column: 2; grid-row: 1; min-width: 0; display: flex; flex-direction: column; position: relative; z-index: 1; }
 /* Faint wave lines behind the whole page (fixed, so they don't move while scrolling). Content sits on top. */
-.page-waves { position: fixed; top: 0; bottom: 0; left: 232px; right: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.page-waves { position: fixed; top: 0; bottom: 0; left: 232px; right: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  /* Soft sea wash behind every page after sign-in: sky blue, light green, lavender. Cards stay white. */
+  background: linear-gradient(160deg, #DAEEFB 0%, #E0F3EE 32%, #DFF4E6 52%, #E9E3F9 80%, #ECE6FA 100%); }
 .page-waves svg { display: block; width: 100%; height: 100%; }
 /* Very faint white wave lines in the dark menu, just above the name and sign out links */
 .side-waves { position: relative; height: 70px; margin: auto -14px 0; pointer-events: none; flex: 0 0 auto; }
@@ -159,7 +161,7 @@ input[type=file] { font: inherit; max-width: 100%; }
 .checks input { width: 16px; height: 16px; }
 .error-text { color: var(--st-red); font-size: 13px; }
 
-.filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(4, minmax(130px, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line-2); }
+.filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(5, minmax(120px, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line-2); }
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }
