@@ -79,6 +79,9 @@
     ['red', 'Red', '#D93838'], ['purple', 'Purple', '#7B3FB5'], ['teal', 'Teal', '#0E8C8C'], ['grey', 'Grey', '#8A94A6']];
   L.colorKey = (c) => (L.PHASE_COLORS.some((x) => x[0] === c) ? c : 'blue');
   L.colorHex = (c) => L.PHASE_COLORS.find((x) => x[0] === L.colorKey(c))[2];
+  // Softer shades for chart bars, so the colours read clearly without being heavy
+  L.PHASE_SOFT = { blue: '#8EA5DC', yellow: '#F6D873', orange: '#F8B47F', green: '#86CFA5', red: '#EF9A9A', purple: '#BB9BDF', teal: '#84C9C9', grey: '#C2C8D2' };
+  L.colorSoft = (c) => L.PHASE_SOFT[L.colorKey(c)];
   const phaseRef = (id) => ((L.state && L.state.refs && L.state.refs.phases) || []).find((p) => p.id === id);
   // Tag for a student's current phase: "Visa approved" or "Visa rejected" once the visa decision is in.
   L.phaseTag = (s) => {
@@ -121,7 +124,7 @@
   // Bars for the chart: phases that are in use or still have students.
   L.phaseChartRows = (phases, byPhase) => {
     const shown = phases.filter((p) => p.active || (byPhase.find((x) => x.id === p.id) || {}).students);
-    return L.stages(shown).map((r) => ({ label: r.label, value: L.stageValue(r, byPhase), color: L.colorHex(r.color), href: `#/students?phase=${encodeURIComponent(r.key)}` }));
+    return L.stages(shown).map((r) => ({ label: r.label, value: L.stageValue(r, byPhase), color: L.colorSoft(r.color), href: `#/students?phase=${encodeURIComponent(r.key)}` }));
   };
 
   /* ---------- Dates (all values are IST strings "YYYY-MM-DD HH:MM:SS" or "YYYY-MM-DD") ---------- */
