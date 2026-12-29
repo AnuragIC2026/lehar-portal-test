@@ -125,7 +125,7 @@
   // Bars for the chart: phases that are in use or still have students.
   L.phaseChartRows = (phases, byPhase) => {
     const shown = phases.filter((p) => p.active || (byPhase.find((x) => x.id === p.id) || {}).students);
-    return L.stages(shown).map((r) => ({ label: r.label, value: L.stageValue(r, byPhase), color: L.colorSoft(r.color), href: `#/students?phase=${encodeURIComponent(r.key)}` }));
+    return L.stages(shown).map((r) => ({ label: r.label, value: L.stageValue(r, byPhase), color: L.colorHex(r.color), href: `#/students?phase=${encodeURIComponent(r.key)}` }));
   };
 
   /* ---------- Dates (all values are IST strings "YYYY-MM-DD HH:MM:SS" or "YYYY-MM-DD") ---------- */
@@ -290,6 +290,7 @@
     manageSettings: (u) => L.isStaff(u),
     manageUsers: (u) => u.role === 'admin',
     addLead: (u) => L.isStaff(u), // only the Admin and Managers add leads
+    enrolled: (u) => L.isStaff(u), // Student enrolled is for the Admin and Managers only
     editStudent: (u, s) => L.isStaff(u) || (u.role === 'manager' && s && s.managerId === u.id),
     delete: (u) => u.role === 'admin', // applications and documents
     deleteStudent: (u) => L.isStaff(u),

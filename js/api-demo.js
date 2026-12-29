@@ -711,6 +711,7 @@
       .map((k) => (k === 'notes' ? 'notes' : `${LABEL[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${short(s[k])} → ${short(f[k])}`));
     let reassigned = false;
     if (b.enrolled !== undefined) {
+      if (!isStaff(u)) throw httpErr(403, 'Only the Admin or a Manager can change Enrolled.');
       if (typeof b.enrolled !== 'boolean') throw httpErr(400, 'Enrolled must be Yes or No.');
       if (!!s.enrolled !== b.enrolled) { changes.push(`student enrolled: ${s.enrolled ? 'Yes' : 'No'} → ${b.enrolled ? 'Yes' : 'No'}`); f.enrolled = b.enrolled; }
     }

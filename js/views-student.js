@@ -29,9 +29,9 @@
               <div><h1>${esc(s.fullName)}</h1>
                 <div class="meta">${s.studentCode ? `<span class="sid">Student ID ${esc(s.studentCode)}</span>` : ''}<span>${esc(s.phone || '')}</span>${s.email ? `<span>${esc(s.email)}</span>` : ''}${s.city ? `<span>${esc(s.city)}</span>` : ''}
                   <span>Counsellor: ${s.managerName ? esc(s.managerName) : 'not assigned'}</span><span>Added ${esc(L.fmtDate(s.createdAt))}</span></div>
-                <div class="row" style="margin-top:10px"><span class="small muted">Enrolled</span>${L.enrolledBadge(s.enrolled)}
-                  ${canEdit ? `<button class="btn-link small" data-act="enrol">${s.enrolled ? 'Mark as not enrolled' : 'Mark as enrolled'}</button>` : ''}
-                  <span class="small muted" style="margin-left:10px">Current phase</span>${L.phaseTag({ ...s, currentPhaseStatus: (data.phases.find((p) => p.id === s.currentPhaseId) || {}).status })}</div>
+                <div class="row" style="margin-top:10px">${L.can.enrolled(u) ? `<span class="small muted">Enrolled</span>${L.enrolledBadge(s.enrolled)}
+                  <button class="btn-link small" data-act="enrol">${s.enrolled ? 'Mark as not enrolled' : 'Mark as enrolled'}</button>
+                  <span class="small muted" style="margin-left:10px">Current phase</span>` : '<span class="small muted">Current phase</span>'}${L.phaseTag({ ...s, currentPhaseStatus: (data.phases.find((p) => p.id === s.currentPhaseId) || {}).status })}</div>
               </div>
             </div>
             <div class="row">
@@ -245,7 +245,7 @@
       return `<h2 style="margin-bottom:12px">Contact</h2><dl class="details-list">${row('Phone', s.phone)}${row('Email', s.email)}${row('City', s.city)}${row('Lead source', s.leadSource)}</dl>
         <h2 style="margin:22px 0 12px">Preferences</h2><dl class="details-list">${row('Target countries', (s.countries || []).join(', '))}${row('Course', s.course)}${row('Intake', s.intake)}${row('Budget', s.budget)}</dl>
         <h2 style="margin:22px 0 12px">Parent / guardian</h2><dl class="details-list">${row('Name', s.parentName)}${row('Phone', s.parentPhone)}</dl>
-        <h2 style="margin:22px 0 12px">Other</h2><dl class="details-list">${row('Assigned counsellor', s.managerName || 'Not assigned')}${row('Student enrolled', s.enrolled ? 'Yes' : 'No')}${row('Added on', L.fmtDateTime(s.createdAt))}
+        <h2 style="margin:22px 0 12px">Other</h2><dl class="details-list">${row('Assigned counsellor', s.managerName || 'Not assigned')}${L.can.enrolled(u) ? row('Student enrolled', s.enrolled ? 'Yes' : 'No') : ''}${row('Added on', L.fmtDateTime(s.createdAt))}
           <div style="grid-column:1/-1"><dt>Notes</dt><dd style="white-space:pre-wrap">${s.notes ? esc(s.notes) : '<span class="soft">-</span>'}</dd></div></dl>`;
     }
     function activityPanel() {
