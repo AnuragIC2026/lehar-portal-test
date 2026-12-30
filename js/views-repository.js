@@ -27,7 +27,7 @@
 
     const results = el.querySelector('[data-results]');
     const res = await L.api.get(`/students?${new URLSearchParams({ repository: '1', ...(q.outcome ? { outcome: q.outcome } : {}), ...(q.q ? { q: q.q } : {}) })}`);
-    results.innerHTML = res.students.length ? `<div class="table-wrap"><table>
+    results.innerHTML = res.students.length ? `<div class="table-wrap"><table class="cards-sm" class="cards-sm">
       <thead><tr><th>Student</th><th>Outcome</th><th class="hide-sm">Last phase</th><th class="hide-sm">Counsellor</th><th>Closed on</th><th class="hide-sm">Note</th></tr></thead>
       <tbody>${res.students.map((s) => `<tr class="clickable" data-href="#/students/${s.id}">
         <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${s.studentCode ? `ID ${esc(s.studentCode)} · ` : ''}${esc(s.phone || '')}</div></td>

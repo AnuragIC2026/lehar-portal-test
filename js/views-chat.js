@@ -120,7 +120,8 @@
         <div class="chat-msgs" data-msgs role="log" aria-live="polite" aria-label="Messages"></div>
         <form class="chat-compose" data-compose>
           ${counsellor.active ? `<label for="chat-input" class="sr-only">Message</label>
-          <textarea id="chat-input" name="body" rows="1" maxlength="${MAX_LEN}" placeholder="Write a message… (Enter to send, Shift+Enter for a new line)"></textarea>
+          <textarea id="chat-input" name="body" rows="1" maxlength="${MAX_LEN}" placeholder="Write a message…" aria-describedby="chat-hint"></textarea>
+          <span id="chat-hint" class="sr-only">Enter sends the message. Shift and Enter starts a new line.</span>
           <button class="btn btn-primary" type="submit" aria-label="Send message">Send</button>`
           : '<p class="muted small" style="padding:4px 0">This counsellor account is deactivated, so new messages cannot be sent.</p>'}
         </form>`;

@@ -98,7 +98,7 @@
       const head = `<div class="row" style="margin-bottom:14px"><p class="muted">Each university gives its own decision.</p><span class="spacer"></span>
         ${canEdit ? `<button class="btn btn-primary btn-sm" data-act="add-app">${L.icon('plus')}Add application</button>` : ''}</div>`;
       if (!apps.length) return head + '<div class="empty">No university applications yet.</div>';
-      return head + `<div class="table-wrap"><table><caption class="sr-only">University applications</caption>
+      return head + `<div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">University applications</caption>
         <thead><tr><th>University</th><th>Course · intake</th><th>Status</th><th class="hide-sm">Applied</th><th class="hide-sm">Decision</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>${apps.map((a) => `<tr>
           <td><div class="cell-title">${esc(a.universityName)}</div><div class="small soft">${esc(a.country)}</div></td>
@@ -179,7 +179,7 @@
       const head = `<div class="row" style="margin-bottom:14px"><p class="muted">Uploaded files and their review status. PDF, JPG, PNG, WEBP, DOC or DOCX, up to 10 MB.</p><span class="spacer"></span>
         ${canEdit ? `<button class="btn btn-primary btn-sm" data-act="upload">${L.icon('plus')}Upload document</button>` : ''}</div>`;
       if (!docs.length) return head + '<div class="empty">No documents uploaded yet.</div>';
-      return head + `<div class="table-wrap"><table><caption class="sr-only">Documents</caption>
+      return head + `<div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Documents</caption>
         <thead><tr><th>Document</th><th>Status</th><th class="hide-sm">Uploaded</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>${docs.map((d) => {
           const ext = (d.originalName.split('.').pop() || '').toUpperCase().slice(0, 4);

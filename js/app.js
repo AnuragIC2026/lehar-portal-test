@@ -25,6 +25,22 @@
     const [path, qs] = raw.split('?');
     return { path, query: Object.fromEntries(new URLSearchParams(qs || '')) };
   }
+  /* Phones: list tables marked cards-sm are shown as stacked cards (see styles.css). Each cell gets its
+     column name as data-label, and the first real cell is the card's title. */
+  function labelTables(root) {
+    root.querySelectorAll('table.cards-sm:not([data-labelled])').forEach((t) => {
+      const heads = [...t.querySelectorAll('thead th')].map((th) => (th.querySelector('.sr-only') ? '' : th.textContent.trim()));
+      t.querySelectorAll('tbody tr').forEach((tr) => {
+        let main = false;
+        [...tr.children].forEach((td, i) => {
+          if (heads[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i]);
+          if (!main && !td.classList.contains('check')) { td.classList.add('cell-main'); main = true; }
+        });
+      });
+      t.setAttribute('data-labelled', '');
+    });
+  }
+  new MutationObserver(() => labelTables(document)).observe(document.documentElement, { childList: true, subtree: true });
   L.go = (hash) => { if (location.hash === hash) render(); else location.hash = hash; };
   L.refresh = () => render();
   L.setQuery = (query) => {

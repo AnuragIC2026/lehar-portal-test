@@ -603,7 +603,7 @@
     const mine = visibleStudents(u);
     const mineIds = new Set(mine.map((s) => s.id));
     const SF = [['fullName', 'Name'], ['studentCode', 'Student ID'], ['phone', 'Phone'], ['email', 'Email'], ['city', 'City'], ['countries', 'Countries'],
-      ['course', 'Course'], ['intake', 'Intake'], ['leadSource', 'Lead source'], ['parentName', 'Parent name'], ['parentPhone', 'Parent phone'], ['notes', 'Notes']];
+      ['course', 'Course'], ['intake', 'Intake'], ['leadSource', 'Lead source'], ['leadSourceDetail', 'Source detail'], ['parentName', 'Parent name'], ['parentPhone', 'Parent phone'], ['notes', 'Notes']];
     const students = mine.filter((s) => SF.some(([k]) => has(s[k]))).sort((a, c) => (a.updatedAt < c.updatedAt ? 1 : -1));
     const apps = db.applications.filter((a) => mineIds.has(a.studentId)).map((a) => { const un = uniById(a.universityId) || {}; return { ...a, university: un.name, country: un.country }; })
       .filter((a) => ['university', 'country', 'course', 'intake', 'note'].some((k) => has(a[k])));

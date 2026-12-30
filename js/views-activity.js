@@ -103,7 +103,7 @@
     }
     function signinTable() {
       if (!items.length) return '<div class="empty">No sign-ins match these filters.</div>';
-      return `<div class="table-wrap"><table><caption class="sr-only">Sign-ins</caption>
+      return `<div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Sign-ins</caption>
         <thead><tr><th>When</th><th>Person</th><th>Event</th><th class="hide-sm">Device</th><th class="hide-sm">IP address</th></tr></thead>
         <tbody>${items.map((l) => `<tr>
           <td class="nowrap">${esc(L.fmtDateTime(l.createdAt))}</td>
@@ -115,7 +115,7 @@
     }
     function actionTable() {
       if (!items.length) return '<div class="empty">No changes match these filters.</div>';
-      return `<div class="table-wrap"><table><caption class="sr-only">Changes</caption>
+      return `<div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Changes</caption>
         <thead><tr><th>When</th><th>Person</th><th>Student</th><th>What happened</th></tr></thead>
         <tbody>${items.map((a) => `<tr>
           <td class="nowrap">${esc(L.fmtDateTime(a.createdAt))}</td>

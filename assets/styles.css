@@ -166,7 +166,7 @@ input[type=file] { font: inherit; max-width: 100%; }
 .filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(5, minmax(120px, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line-2); }
 
 /* ---------- Tables ---------- */
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; position: relative; } /* keeps hidden screen-reader labels inside, so phones don't scroll sideways */
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
 th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; background: #FAFCFD; white-space: nowrap; }
@@ -344,7 +344,8 @@ a.bar-row:hover .fill { filter: brightness(.85); }
   .side-foot { display: none; }
   .page-waves { left: 0; }
   .main { flex: 1 1 auto; }
-  .sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s; z-index: 40; height: 100vh; }
+  /* 100dvh: the menu stops above the phone browser's own toolbar, so Sign out is never hidden behind it */
+  .sidebar { position: fixed; inset: 0 auto 0 0; transform: translateX(-100%); transition: transform .2s; z-index: 40; height: 100vh; height: 100dvh; overscroll-behavior: contain; }
   .shell.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.3); }
   .topbar { display: flex; align-items: center; gap: 10px; background: var(--navy); color: #fff; padding: 8px 12px; position: sticky; top: 0; z-index: 30; }
   .topbar .icon-btn { color: #fff; }
@@ -355,7 +356,8 @@ a.bar-row:hover .fill { filter: brightness(.85); }
   .journey .step-edit { grid-template-columns: minmax(0, 1fr); }
   .timeline li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 0; }
   .timeline.card-body { padding: 4px 16px 8px; }
-  .bar-row { grid-template-columns: 110px minmax(0, 1fr) 32px; }
+  .bar-row { grid-template-columns: 110px minmax(0, 1fr) 32px; min-height: 36px; }
+  .card-head a.small { display: inline-flex; align-items: center; min-height: 32px; }
   .hide-sm { display: none; }
   .phase-list li { grid-template-columns: 30px minmax(0, 1fr); padding: 12px 16px; }
   .phase-list li > .pcolor, .phase-list li > .row.nowrap { grid-column: 2; flex-wrap: wrap; justify-content: flex-start; }
@@ -481,3 +483,37 @@ tr.total-row td { font-weight: 700; border-top: 2px solid var(--line); }
 .source-list .pcolor input { min-width: 180px; }
 [data-repo-search] { flex-wrap: nowrap; }
 [data-repo-search] input { flex: 1; min-width: 0; }
+
+/* ---------- Phones (Dec 2026 mobile review) ---------- */
+@media (max-width: 600px) {
+  /* Number cards two by two instead of one per screen */
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { padding: 12px 14px; }
+  .kpi .label { font-size: 12px; }
+  .kpi .value { font-size: 24px; }
+  .kpi .hint { font-size: 11px; }
+  /* Student page header: more room for the details */
+  .student-head { padding: 16px; gap: 14px; }
+  .student-head .avatar { display: none; }
+  .student-head h1 { font-size: 22px; }
+  .student-head .meta { gap: 4px 12px; }
+  .student-head > .row:last-child { width: 100%; }
+  .student-head > .row:last-child .btn { flex: 1 1 auto; justify-content: center; }
+  /* Long forms: the Save and Cancel buttons stay in view at the bottom */
+  .modal-foot { position: sticky; bottom: 0; background: #fff; z-index: 2; border-radius: 0 0 14px 14px; box-shadow: 0 -6px 12px rgba(11, 42, 74, .06); }
+  /* List tables become stacked cards: the first cell is the title, the rest follow with their column names */
+  table.cards-sm thead { display: none; }
+  table.cards-sm, table.cards-sm tbody { display: block; width: 100%; }
+  table.cards-sm tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
+  table.cards-sm td { display: block; padding: 0; border: 0; min-width: 0; }
+  table.cards-sm td.hide-sm { display: none; }
+  table.cards-sm td.cell-main { flex: 1 1 calc(100% - 50px); }
+  table.cards-sm tr { position: relative; }
+  table.cards-sm td.check { position: absolute; top: 10px; right: 12px; }
+  table.cards-sm td.check input { width: 22px; height: 22px; }
+  table.cards-sm tr:has(td.check) td.cell-main { padding-right: 36px; }
+  table.cards-sm td.num { text-align: left; }
+  table.cards-sm td[data-label]:not(.cell-main)::before { content: attr(data-label) ": "; color: var(--soft); font-size: 12px; font-weight: 500; }
+  table.cards-sm td:empty { display: none; }
+  table.cards-sm .nowrap { white-space: normal; }
+}

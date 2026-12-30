@@ -75,7 +75,7 @@
       const box = el.querySelector('[data-leads]');
       const { leads } = await L.api.get(`/reports/marketing/leads?${qs({ ...r, source: st.source, detail: st.detail })}`);
       box.innerHTML = `<div class="card-head"><h2>Leads from ${esc(st.source)}${st.detail ? `: ${esc(st.detail)}` : ''}</h2><a class="small" href="#/marketing?${esc(qs({ ...st, source: '', detail: '' }))}">Close</a></div>
-        ${leads.length ? `<div class="table-wrap"><table><thead><tr><th>Student</th><th class="hide-sm">Detail</th><th>Added</th><th class="hide-sm">Counsellor</th><th>Status</th></tr></thead>
+        ${leads.length ? `<div class="table-wrap"><table class="cards-sm" class="cards-sm"><thead><tr><th>Student</th><th class="hide-sm">Detail</th><th>Added</th><th class="hide-sm">Counsellor</th><th>Status</th></tr></thead>
           <tbody>${leads.map((l) => `<tr class="clickable" data-href="#/students/${l.id}"><td><div class="cell-title"><a href="#/students/${l.id}">${esc(l.fullName)}</a></div><div class="small soft">${l.studentCode ? `ID ${esc(l.studentCode)} · ` : ''}${esc(l.phone || '')}</div></td>
             <td class="hide-sm small">${esc(l.detail || '')}</td><td class="small nowrap">${esc(L.fmtDate(l.createdAt))}</td><td class="hide-sm small">${esc(l.managerName || 'Not assigned')}</td>
             <td>${l.closedOutcome ? L.outcomeBadge(l.closedOutcome) : `<span class="small">${esc(l.phaseName || '')}</span>`}${l.enrolled ? ' <span class="badge st-approved">Enrolled</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`

@@ -212,7 +212,7 @@
 
   function table(list, showManager, total, showEnrolled) {
     if (!list.length) return `<div class="empty">${total ? 'No students match these filters.' : 'No students yet. Use “Add lead” to add the first one.'}</div>`;
-    return `<div class="table-wrap"><table>
+    return `<div class="table-wrap"><table class="cards-sm" class="cards-sm">
       <caption class="sr-only">Students</caption>
       <thead><tr>${showManager ? '<th class="check"><input type="checkbox" data-pick-all aria-label="Select all students shown"></th>' : ''}<th>Student</th><th>Phase</th>${showEnrolled ? '<th>Enrolled</th>' : ''}${showManager ? '<th class="hide-sm">Counsellor</th>' : ''}<th class="hide-sm">Countries</th><th class="hide-sm">Intake</th>
         <th class="num">Docs to review</th><th class="num">Offers</th><th class="hide-sm">Updated</th></tr></thead>

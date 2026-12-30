@@ -22,7 +22,7 @@
     el.innerHTML = `
       <div class="page-head"><div><h1>${isAdmin ? 'Users' : 'Counsellors'}</h1><p class="sub">${isAdmin ? 'Who can sign in, and what they can do' : 'Your counsellors and their recent activity'}</p></div>
         ${isAdmin ? `<div class="actions"><button class="btn btn-primary" data-add>${L.icon('plus')}Add user</button></div>` : ''}</div>
-      <section class="card"><div class="table-wrap"><table><caption class="sr-only">Users</caption>
+      <section class="card"><div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Users</caption>
         <thead><tr><th>Name</th><th>Role</th><th class="num">Students</th><th class="hide-sm">Last sign-in</th><th class="num hide-sm">Sign-ins (30 days)</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
         <tbody>${users.map((x) => `<tr>
           <td><div class="cell-title">${esc(x.name)}${x.id === me.id ? ' <span class="small soft">(you)</span>' : ''}</div><div class="small soft">${esc(x.email)}</div></td>
@@ -183,7 +183,7 @@
       <section class="card">
         <div class="filters" style="grid-template-columns:minmax(180px,260px)"><div class="field"><label for="uf-c" class="sr-only">Country</label>
           <select id="uf-c" data-filter>${L.options(countries, filter, { blank: `All countries (${universities.length})` })}</select></div></div>
-        <div class="table-wrap"><table><caption class="sr-only">Universities</caption><thead><tr><th>University</th><th>Country</th><th class="num">Applications</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Universities</caption><thead><tr><th>University</th><th>Country</th><th class="num">Applications</th><th><span class="sr-only">Actions</span></th></tr></thead>
           <tbody data-rows>${rows()}</tbody></table></div>
       </section>`;
     const form = (u) => L.modal({
@@ -236,7 +236,7 @@
         <div class="actions"><button class="btn btn-primary" data-add-country>${L.icon('plus')}Add country</button></div></div>
       <section class="card">
         <div class="card-body small muted">Add a country with the Add country button, or from the lead form (tick Other and type the name). Use Rename to fix a spelling mistake. Renaming to a country that is already on the list joins the two, and every student and university moves to that name.</div>
-        <div class="table-wrap"><table><caption class="sr-only">Countries</caption>
+        <div class="table-wrap"><table class="cards-sm" class="cards-sm"><caption class="sr-only">Countries</caption>
           <thead><tr><th>Country</th><th class="num">Students</th><th class="num">Universities</th><th><span class="sr-only">Actions</span></th></tr></thead>
           <tbody>${added.length ? added.map(row).join('') : '<tr><td colspan="4" class="empty">No countries added yet. Use Add country to add one.</td></tr>'}
           ${countries.filter((c) => c.builtIn).map(row).join('')}</tbody></table></div>
