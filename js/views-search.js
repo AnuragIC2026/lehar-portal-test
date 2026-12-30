@@ -39,7 +39,7 @@
       <div class="search-results">
       ${section('Students', 'students', r.students, (s) => `<li><a href="#/students/${s.id}"><span class="cell-title">${mark(s.fullName, q)}</span>
           <span class="small soft"> · ${mark(s.studentCode || '', q)} · ${mark(s.phone || '', q)}${s.city ? ` · ${mark(s.city, q)}` : ''}</span></a>
-          <div class="small soft">${esc(s.phaseName || '')}${s.managerName ? ` · Counsellor: ${esc(s.managerName)}` : ''}</div>
+          <div class="small soft">${s.inRepository ? '<span class="badge st-gray plain">Repository</span> ' : ''}${esc(s.phaseName || '')}${s.managerName ? ` · Counsellor: ${esc(s.managerName)}` : ''}</div>
           ${s.field && !['Name', 'Student ID', 'Phone', 'City'].includes(s.field) ? field(s) : ''}</li>`, 'No students match.')}
       ${section('Applications', 'university', r.applications, (a) => `<li><a href="#/students/${a.studentId}?tab=applications"><span class="cell-title">${mark(a.university, q)}</span>
           <span class="small soft"> · ${mark(a.country || '', q)}</span></a>

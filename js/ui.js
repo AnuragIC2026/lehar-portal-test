@@ -17,7 +17,7 @@
   L.DOC_STATUS = [['pending', 'Waiting for review'], ['approved', 'Approved'], ['rejected', 'Rejected']];
   L.ROLES = [['admin', 'Admin'], ['supervisor', 'Manager'], ['manager', 'Counsellor']]; // stored names: 'supervisor' is Manager, 'manager' is Counsellor
   L.isStaff = (u) => !!u && (u.role === 'admin' || u.role === 'supervisor'); // Admin or Manager: sees every student
-  L.LEAD_SOURCES = ['Walk-in', 'Phone call', 'Website', 'Instagram', 'Facebook', 'Referral', 'Event / seminar', 'WhatsApp', 'Other'];
+  // Lead sources come from Settings, Lead sources (L.state.refs.sources)
   // Faint Lehar wave lines behind every page after sign-in. They stay still (no motion while reading)
   // and sit behind the cards, which are solid white, so text is never drawn over them.
   L.PAGE_WAVES = '<svg viewBox="0 0 1200 800" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M-480 70 C-389 61 -311 61 -220 70 C-129 79 -51 79 40 70 C131 61 209 61 300 70 C391 79 469 79 560 70 C651 61 729 61 820 70 C911 79 989 79 1080 70 C1171 61 1249 61 1340 70 C1431 79 1509 79 1600 70 C1691 61 1769 61 1860 70" fill="none" stroke="#2E6FD9" stroke-opacity="0.16" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M-350 96 C-259 89 -181 89 -90 96 C1 103 79 103 170 96 C261 89 339 89 430 96 C521 103 599 103 690 96 C781 89 859 89 950 96 C1041 103 1119 103 1210 96 C1301 89 1379 89 1470 96 C1561 103 1639 103 1730 96" fill="none" stroke="#2E6FD9" stroke-opacity="0.1" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M-540 300 C-435 288 -345 288 -240 300 C-135 312 -45 312 60 300 C165 288 255 288 360 300 C465 312 555 312 660 300 C765 288 855 288 960 300 C1065 312 1155 312 1260 300 C1365 288 1455 288 1560 300 C1665 312 1755 312 1860 300" fill="none" stroke="#2E6FD9" stroke-opacity="0.14" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M-390 330 C-285 320 -195 320 -90 330 C15 340 105 340 210 330 C315 320 405 320 510 330 C615 340 705 340 810 330 C915 320 1005 320 1110 330 C1215 340 1305 340 1410 330 C1515 320 1605 320 1710 330 C1815 340 1905 340 2010 330" fill="none" stroke="#F58220" stroke-opacity="0.16" stroke-width="1.8" vector-effect="non-scaling-stroke"/><path d="M-240 360 C-135 352 -45 352 60 360 C165 368 255 368 360 360 C465 352 555 352 660 360 C765 368 855 368 960 360 C1065 352 1155 352 1260 360 C1365 368 1455 368 1560 360 C1665 352 1755 352 1860 360" fill="none" stroke="#2E6FD9" stroke-opacity="0.1" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M-520 560 C-408 548 -312 548 -200 560 C-88 572 8 572 120 560 C232 548 328 548 440 560 C552 572 648 572 760 560 C872 548 968 548 1080 560 C1192 572 1288 572 1400 560 C1512 548 1608 548 1720 560 C1832 572 1928 572 2040 560" fill="none" stroke="#2E6FD9" stroke-opacity="0.14" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M-360 590 C-248 581 -152 581 -40 590 C72 599 168 599 280 590 C392 581 488 581 600 590 C712 599 808 599 920 590 C1032 581 1128 581 1240 590 C1352 599 1448 599 1560 590 C1672 581 1768 581 1880 590" fill="none" stroke="#2E6FD9" stroke-opacity="0.09" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M-600 690 C-478 674 -372 674 -250 690 C-128 706 -22 706 100 690 C222 674 328 674 450 690 C572 706 678 706 800 690 C922 674 1028 674 1150 690 C1272 706 1378 706 1500 690 C1622 674 1728 674 1850 690 C1972 706 2078 706 2200 690 L1900 800 L-700 800 Z" fill="#CFE2F7" fill-opacity=".55"/><path d="M-260 735 C-162 722 -78 722 20 735 C118 748 202 748 300 735 C398 722 482 722 580 735 C678 748 762 748 860 735 C958 722 1042 722 1140 735 C1238 748 1322 748 1420 735 C1518 722 1602 722 1700 735 C1798 748 1882 748 1980 735 L1900 800 L-560 800 Z" fill="#B3D1F2" fill-opacity=".45"/><path d="M-450 715 C-328 702 -222 702 -100 715 C22 728 128 728 250 715 C372 702 478 702 600 715 C722 728 828 728 950 715 C1072 702 1178 702 1300 715 C1422 728 1528 728 1650 715 C1772 702 1878 702 2000 715" fill="none" stroke="#F58220" stroke-opacity=".22" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
@@ -94,6 +94,50 @@
     return `<span class="badge ph-${L.colorKey(p.color)}">${esc(p.name)}</span>`;
   };
   L.enrolledBadge = (v) => (v ? '<span class="badge st-approved">Yes</span>' : '<span class="badge st-gray plain">No</span>');
+  /* Export to Excel: pick how far back the sign-ins and activity go. Students, applications and reports are always complete. */
+  L.exportPeriod = (choice, from, to) => {
+    const today = L.todayIST();
+    const back = (days) => { const d = new Date(`${today}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
+    if (choice === '90') return { from: back(90), to: today, name: 'last-90-days' };
+    if (choice === '365') return { from: back(365), to: today, name: 'last-1-year' };
+    if (choice === 'custom') return { from, to, name: `${from}-to-${to}` };
+    return { from: '', to: '', name: 'all-time' };
+  };
+  L.exportDialog = () => L.modal({
+    title: 'Export to Excel', size: 'sm', submitLabel: 'Download',
+    body: `<p class="small muted" style="margin-top:0">Students, applications and the reports are always complete. Choose how far back the sign-ins and the activity log should go.</p>
+      <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="sr-only">Period</legend>
+        <label class="check-row"><input type="radio" name="period" value="90" checked> Last 90 days</label>
+        <label class="check-row"><input type="radio" name="period" value="365"> Last 1 year</label>
+        <label class="check-row"><input type="radio" name="period" value="all"> All time</label>
+        <label class="check-row"><input type="radio" name="period" value="custom"> Choose dates</label></fieldset>
+      <div class="grid grid-2" data-dates hidden style="margin-top:10px">
+        <div class="field"><label for="ex-from">From</label><input id="ex-from" name="from" type="date"></div>
+        <div class="field"><label for="ex-to">To</label><input id="ex-to" name="to" type="date" value="${L.todayIST()}"></div></div>`,
+    onOpen: (box) => box.querySelectorAll('[name=period]').forEach((r) => r.addEventListener('change', () => {
+      box.querySelector('[data-dates]').hidden = box.querySelector('[name=period]:checked').value !== 'custom';
+    })),
+    onSubmit: async (fd) => {
+      const choice = fd.get('period');
+      const from = String(fd.get('from') || ''), to = String(fd.get('to') || '');
+      if (choice === 'custom') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error('Choose both dates.');
+        if (from > to) throw new Error('The From date must be before the To date.');
+      }
+      L.api.exportExcel(L.exportPeriod(choice, from, to));
+    }
+  });
+  /* Repository: how a journey ended. Same list as server/src/outcomes.js */
+  L.OUTCOMES = [
+    ['joined', 'Admitted and joined', 'success'], ['not_admitted', 'Not admitted', 'lost'], ['withdrawn', 'Withdrawn', 'lost'],
+    ['did_not_join', 'Admitted, did not join', 'lost'], ['visa_refused', 'Visa refused', 'lost'], ['deferred', 'Deferred to a later intake', 'paused'],
+    ['no_response', 'Stopped responding', 'lost'], ['other_consultant', 'Chose another consultant', 'lost'], ['duplicate', 'Duplicate or wrong entry', 'invalid']];
+  L.outcomeBadge = (key) => {
+    const o = L.OUTCOMES.find((x) => x[0] === key);
+    if (!o) return '';
+    const cls = { success: 'st-approved', lost: 'st-rejected', paused: 'st-amber', invalid: 'st-gray plain' }[o[2]];
+    return `<span class="badge ${cls}">${esc(o[1])}</span>`;
+  };
   L.phaseSwatch = (p) => `<span class="ph-swatch ph-${L.colorKey(p && p.color)}" aria-hidden="true"></span>`;
   /* Rows of the "Students by phase" chart and the phase filter, built from the phases in order.
      Each row has a key the student list understands: "12" (in phase 12), "12:approved", "12:rejected" or "12:waiting". */
@@ -179,6 +223,10 @@
     university: '<path d="M3 9l9-5 9 5-9 5-9-5z"/><path d="M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"/><path d="M21 9v6"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
+    archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>',
+    megaphone: '<path d="M3 11v3a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 8.5a5 5 0 0 1 0 7"/><path d="M18 6a8.5 8.5 0 0 1 0 12"/>',
+    tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',
+    restore: '<path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -293,7 +341,9 @@
     enrolled: (u) => L.isStaff(u), // Student enrolled is for the Admin and Managers only
     editStudent: (u, s) => L.isStaff(u) || (u.role === 'manager' && s && s.managerId === u.id),
     delete: (u) => u.role === 'admin', // applications and documents
-    deleteStudent: (u) => L.isStaff(u),
+    deleteStudent: () => false, // students are never deleted; they go to the Repository
+    repository: (u) => L.isStaff(u),
+    marketing: (u) => L.isStaff(u),
     export: (u) => L.isStaff(u),
     assignManager: (u) => L.isStaff(u),
     seeAllStudents: (u) => L.isStaff(u),

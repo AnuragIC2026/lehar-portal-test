@@ -21,7 +21,11 @@
       const canEdit = L.can.editStudent(u, s);
       const counts = { applications: data.applications.length, documents: data.documents.length };
       el.innerHTML = `
-        <p class="small" style="margin-bottom:10px"><a href="#/students">← All students</a></p>
+        <p class="small" style="margin-bottom:10px">${s.closedAt ? '<a href="#/repository">← Repository</a>' : '<a href="#/students">← All students</a>'}</p>
+        ${s.closedAt ? `<div class="repo-banner" role="status">${L.icon('archive')}
+          <div><strong>In the Repository</strong> ${L.outcomeBadge(s.closedOutcome)}
+            <div class="small">Closed on ${esc(L.fmtDateTime(s.closedAt))}${s.closedByName ? ` by ${esc(s.closedByName)}` : ''}${s.closedNote ? `. Note: ${esc(s.closedNote)}` : ''}</div></div>
+          ${L.can.repository(u) ? `<button class="btn" data-act="restore">${L.icon('restore')}Restore to active</button>` : ''}</div>` : ''}
         <section class="card">
           <div class="student-head">
             <div class="row" style="align-items:flex-start;gap:14px;flex-wrap:nowrap">
@@ -36,7 +40,7 @@
             </div>
             <div class="row">
               ${canEdit ? `<button class="btn" data-act="move">${L.icon('arrow')}Move phase</button><button class="btn" data-act="edit">${L.icon('edit')}Edit details</button>` : ''}
-              ${L.can.deleteStudent(u) ? `<button class="btn btn-danger" data-act="delete">${L.icon('trash')}Delete</button>` : ''}
+              ${L.can.repository(u) && !s.closedAt ? `<button class="btn" data-act="close">${L.icon('archive')}Move to Repository</button>` : ''}
             </div>
           </div>
           <div class="tabs" role="tablist" aria-label="Student sections">
@@ -242,7 +246,7 @@
     function detailsPanel() {
       const s = data.student;
       const row = (k, v) => `<div><dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="soft">-</span>'}</dd></div>`;
-      return `<h2 style="margin-bottom:12px">Contact</h2><dl class="details-list">${row('Phone', s.phone)}${row('Email', s.email)}${row('City', s.city)}${row('Lead source', s.leadSource)}</dl>
+      return `<h2 style="margin-bottom:12px">Contact</h2><dl class="details-list">${row('Phone', s.phone)}${row('Email', s.email)}${row('City', s.city)}${row('Lead source', s.leadSource ? `${s.leadSource}${s.leadSourceDetail ? `: ${s.leadSourceDetail}` : ''}` : '')}</dl>
         <h2 style="margin:22px 0 12px">Preferences</h2><dl class="details-list">${row('Target countries', (s.countries || []).join(', '))}${row('Course', s.course)}${row('Intake', s.intake)}${row('Budget', s.budget)}</dl>
         <h2 style="margin:22px 0 12px">Parent / guardian</h2><dl class="details-list">${row('Name', s.parentName)}${row('Phone', s.parentPhone)}</dl>
         <h2 style="margin:22px 0 12px">Other</h2><dl class="details-list">${row('Assigned counsellor', s.managerName || 'Not assigned')}${L.can.enrolled(u) ? row('Student enrolled', s.enrolled ? 'Yes' : 'No') : ''}${row('Added on', L.fmtDateTime(s.createdAt))}
@@ -259,6 +263,23 @@
       await L.api.post(`/students/${data.student.id}/move`, { phaseId: Number(phaseId) });
       L.toast('Phase updated.');
       await reload();
+    }
+    // Close the journey: the student moves to the Repository with an outcome. Nothing is deleted.
+    function closeForm() {
+      L.modal({
+        title: `Move ${data.student.fullName} to the Repository`, submitLabel: 'Move to Repository',
+        body: `<p class="small muted" style="margin-top:0">Use this when the journey is over. Everything is kept (phases, applications, documents, activity) and nothing is ever deleted. The student leaves the active lists and the counsellor no longer sees them. You can restore them later.</p>
+          <div class="field"><label for="cl-out">How did the journey end? <span class="req">*</span></label>
+            <select id="cl-out" name="outcome" required>${L.options(L.OUTCOMES.map(([k, t]) => [k, t]), '', { blank: 'Choose an outcome' })}</select></div>
+          <div class="field"><label for="cl-note">Note</label><textarea id="cl-note" name="note" rows="3" maxlength="500" placeholder="e.g. Joined University of Toronto, Fall 2027 intake"></textarea></div>`,
+        onSubmit: async (fd) => {
+          const outcome = String(fd.get('outcome') || '');
+          if (!outcome) throw new Error('Choose how the journey ended.');
+          await L.api.post(`/students/${data.student.id}/close`, { outcome, note: String(fd.get('note') || '') });
+          L.toast('Moved to the Repository.');
+          await reload();
+        }
+      });
     }
     function moveForm() {
       const s = data.student;
@@ -302,11 +323,12 @@
           await L.api.put(`/students/${data.student.id}/phases/${p.id}`, { status: 'approved', note: p.note || '' });
           await move(b.dataset.next);
         }
-        if (act === 'delete') {
-          if (await L.confirm(`Delete ${data.student.fullName}?`, 'This removes the student with all their phases, applications, documents and history. It cannot be undone.', { confirmLabel: 'Delete student' })) {
-            await L.api.del(`/students/${data.student.id}`);
-            L.toast('Student deleted.');
-            L.go('#/students');
+        if (act === 'close') closeForm();
+        if (act === 'restore') {
+          if (await L.confirm(`Restore ${data.student.fullName}?`, 'They go back to the active students with all their history, at the same phase. The Repository outcome is cleared, and the Activity keeps a record of it.', { confirmLabel: 'Restore' })) {
+            await L.api.post(`/students/${data.student.id}/restore`);
+            L.toast('Restored to active students.');
+            await reload();
           }
         }
         if (act === 'add-app') appForm(null);

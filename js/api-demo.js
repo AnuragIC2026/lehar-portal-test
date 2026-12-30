@@ -3,7 +3,7 @@
    so the demo behaves like the real portal. Emails go to a "Demo outbox" page instead of being sent. */
 (function () {
   const L = (window.L = window.L || {});
-  const DATA_VERSION = 13; // bump when the sample data changes shape, so browsers start fresh
+  const DATA_VERSION = 14; // bump when the sample data changes shape, so browsers start fresh
   const KEY = `lehar-demo-v${DATA_VERSION}`;
   const SESSION_KEY = 'lehar-demo-session';
   const MAX_STORED_FILE = 1.5 * 1024 * 1024;
@@ -49,7 +49,7 @@
     return d.toISOString().slice(0, 19).replace('T', ' ');
   }
   function seed() {
-    const s = { v: DATA_VERSION, seq: {}, users: [], phases: [], universities: [], countries: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
+    const s = { v: DATA_VERSION, seq: {}, users: [], phases: [], universities: [], countries: [], leadSources: [], students: [], studentPhases: [], applications: [], documents: [], activity: [], logins: [], chat: [], chatReads: {}, outbox: [], otps: [] };
     const id = (t) => (s.seq[t] = (s.seq[t] || 0) + 1);
     const user = (name, email, password, role) => { const u = { id: id('users'), name, email, password, role, mustChange: false, active: true, createdAt: daysAgo(60), lastLoginAt: null }; s.users.push(u); return u; };
     // The three demo logins
@@ -63,6 +63,8 @@
     [['Lead', 'blue'], ['Counselling', 'blue'], ['University shortlist', 'yellow'], ['Documents', 'yellow'], ['Applications', 'yellow'],
       ['Offer', 'orange'], ['Visa apply', 'orange'], ['Visa outcome', 'orange'], ['Pre-departure', 'purple'], ['Departed', 'purple']]
       .forEach(([name, color], i) => s.phases.push({ id: id('phases'), name, sortOrder: i + 1, color, isVisaResult: name === 'Visa outcome', active: true }));
+    [['College leads', 'College name'], ['Referral', null], ['Facebook', null], ['Instagram', null], ['Other', 'Which source?']]
+      .forEach(([name, detailLabel], i) => s.leadSources.push({ id: id('leadSources'), name, detailLabel, sortOrder: i + 1, active: true }));
     const P = (name) => s.phases.find((p) => p.name === name).id;
 
     [['Arizona State University', 'USA'], ['University of Texas at Dallas', 'USA'], ['Northeastern University', 'USA'], ['University of Illinois Chicago', 'USA'],
@@ -80,32 +82,39 @@
 
     // [name, phone, city, source, countries, course, intake, budget, parent, counsellor, phase, daysAgoAdded]
     const people = [
-      ['Ananya Rao', '98450 11223', 'Bengaluru', 'Walk-in', ['USA'], 'MS Computer Science', 'Fall 2027', '₹40 to 50 lakh', 'Suresh Rao', manager, 'Lead', 2],
+      ['Ananya Rao', '98450 11223', 'Bengaluru', 'College leads', ['USA'], 'MS Computer Science', 'Fall 2027', '₹40 to 50 lakh', 'Suresh Rao', manager, 'Lead', 2],
       ['Karthik Iyer', '99001 44556', 'Bengaluru', 'Instagram', ['Canada'], 'PG Diploma, Project Management', 'Fall 2027', '₹20 to 25 lakh', 'Lakshmi Iyer', priya, 'Counselling', 5],
       ['Meera Shetty', '98862 77889', 'Mangaluru', 'Referral', ['UK', 'Ireland'], 'MSc Data Science', 'Fall 2027', '₹25 to 30 lakh', 'Ramesh Shetty', manager, 'Documents', 12],
-      ['Rohan Gowda', '97411 22334', 'Mysuru', 'Website', ['Germany'], 'MSc Mechanical Engineering', 'Winter 2027', '₹15 to 20 lakh', 'Manjunath Gowda', priya, 'University shortlist', 20],
-      ['Sneha Kulkarni', '98440 55667', 'Hubballi', 'Event / seminar', ['USA', 'Canada'], 'MS Business Analytics', 'Fall 2027', '₹40 lakh', 'Vinay Kulkarni', manager, 'Applications', 34],
-      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Phone call', ['Australia'], 'Master of IT', 'Spring 2027', '₹35 lakh', 'Sunil Menon', priya, 'Applications', 41],
+      ['Rohan Gowda', '97411 22334', 'Mysuru', 'College leads', ['Germany'], 'MSc Mechanical Engineering', 'Winter 2027', '₹15 to 20 lakh', 'Manjunath Gowda', priya, 'University shortlist', 20],
+      ['Sneha Kulkarni', '98440 55667', 'Hubballi', 'Other', ['USA', 'Canada'], 'MS Business Analytics', 'Fall 2027', '₹40 lakh', 'Vinay Kulkarni', manager, 'Applications', 34],
+      ['Aditya Menon', '99459 88990', 'Bengaluru', 'Facebook', ['Australia'], 'Master of IT', 'Spring 2027', '₹35 lakh', 'Sunil Menon', priya, 'Applications', 41],
       ['Divya Prakash', '97390 11447', 'Bengaluru', 'Referral', ['UK'], 'MSc Finance', 'Spring 2027', '₹30 lakh', 'Prakash K', manager, 'Offer', 55],
-      ['Nikhil Reddy', '98455 66771', 'Kolar', 'Walk-in', ['Canada'], 'MEng Electrical', 'Spring 2027', '₹30 lakh', 'Srinivas Reddy', priya, 'Visa apply', 70],
+      ['Nikhil Reddy', '98455 66771', 'Kolar', 'College leads', ['Canada'], 'MEng Electrical', 'Spring 2027', '₹30 lakh', 'Srinivas Reddy', priya, 'Visa apply', 70],
       ['Pooja Hegde', '99860 33448', 'Udupi', 'Instagram', ['Ireland'], 'MSc Marketing', 'Spring 2027', '₹25 lakh', 'Ganesh Hegde', manager, 'Visa outcome', 90],
-      ['Rahul Nayak', '98804 56123', 'Mangaluru', 'Website', ['Canada'], 'PG Diploma, Data Analytics', 'Spring 2027', '₹22 lakh', 'Prakash Nayak', priya, 'Visa outcome', 95],
+      ['Rahul Nayak', '98804 56123', 'Mangaluru', 'Instagram', ['Canada'], 'PG Diploma, Data Analytics', 'Spring 2027', '₹22 lakh', 'Prakash Nayak', priya, 'Visa outcome', 95],
       ['Kavya Joshi', '97425 31870', 'Dharwad', 'Referral', ['UK'], 'MSc International Business', 'Spring 2027', '₹28 lakh', 'Anil Joshi', manager, 'Visa outcome', 100],
-      ['Varun Bhat', '97412 99001', 'Bengaluru', 'Website', ['USA'], 'MS Data Science', 'Fall 2026', '₹45 lakh', 'Mohan Bhat', priya, 'Pre-departure', 150],
+      ['Varun Bhat', '97412 99001', 'Bengaluru', 'College leads', ['USA'], 'MS Data Science', 'Fall 2026', '₹45 lakh', 'Mohan Bhat', priya, 'Pre-departure', 150],
       ['Ishita Sharma', '98451 20202', 'Bengaluru', 'Referral', ['New Zealand'], 'Master of Engineering', 'Summer 2026', '₹28 lakh', 'Ajay Sharma', manager, 'Departed', 220],
-      ['Farhan Ali', '99000 12121', 'Bengaluru', 'Facebook', ['Australia', 'New Zealand'], 'Master of Nursing', 'Summer 2027', '₹30 lakh', 'Imran Ali', null, 'Lead', 1]
+      ['Farhan Ali', '99000 12121', 'Bengaluru', 'Facebook', ['Australia', 'New Zealand'], 'Master of Nursing', 'Summer 2027', '₹30 lakh', 'Imran Ali', null, 'Lead', 1],
+      // Finished journeys, kept in the Repository
+      ['Nithya Ramesh', '98453 70011', 'Bengaluru', 'College leads', ['Canada'], 'MSc Computer Science', 'Fall 2025', '₹35 lakh', 'Ramesh K', manager, 'Departed', 420],
+      ['Sameer Khan', '99015 22890', 'Belagavi', 'Instagram', ['UK'], 'MBA', 'Spring 2026', '₹30 lakh', 'Arif Khan', priya, 'Applications', 260],
+      ['Lavanya Gowda', '97316 44120', 'Mandya', 'Referral', ['Australia'], 'Master of Public Health', 'Fall 2026', '₹25 lakh', 'Shivanna Gowda', manager, 'Counselling', 180]
     ];
+    // Lead source details (College leads asks the college, Other asks which source)
+    const SRC_DETAIL = { 'Ananya Rao': 'Christ University', 'Rohan Gowda': 'NIE Mysuru', 'Nikhil Reddy': 'Christ University', 'Varun Bhat': 'RV College of Engineering',
+      'Nithya Ramesh': 'RV College of Engineering', 'Sneha Kulkarni': 'Education fair, Hubballi' };
     const docsFor = ['Passport', '12th marksheet', 'Degree certificate', 'Transcripts', 'IELTS / TOEFL / PTE scorecard'];
     people.forEach((p, i) => {
       const [fullName, phone, city, leadSource, countries, course, intake, budget, parentName, mgr, phaseName, added] = p;
       const createdAt = daysAgo(added, 10 + (i % 6), (i * 7) % 60);
       const [firstName, lastName] = fullName.split(' ');
       const st = { id: id('students'), fullName, firstName, middleName: null, lastName, phone, email: `${fullName.split(' ')[0].toLowerCase()}.${fullName.split(' ')[1].toLowerCase()}@example.com`,
-        city, leadSource, countries, course, intake, budget, parentName, parentPhone: phone.replace(/^9/, '8'), notes: null,
+        city, leadSource, leadSourceDetail: SRC_DETAIL[fullName] || null, countries, course, intake, budget, parentName, parentPhone: phone.replace(/^9/, '8'), notes: null,
         enrolled: ['Pre-departure', 'Departed'].includes(phaseName) || fullName === 'Rahul Nayak',
         managerId: mgr ? mgr.id : null, currentPhaseId: P(phaseName), createdBy: (mgr || admin).id, createdAt, updatedAt: createdAt };
       s.students.push(st);
-      log(st.id, (mgr || admin).id, 'lead_created', `Lead added (${leadSource})`, createdAt);
+      log(st.id, (mgr || admin).id, 'lead_created', `Lead added (${leadSource}${SRC_DETAIL[fullName] ? `: ${SRC_DETAIL[fullName]}` : ''})`, createdAt);
       const reached = ORDER.indexOf(st.currentPhaseId);
       ORDER.slice(0, reached + 1).forEach((pid, k) => {
         const isCurrent = k === reached;
@@ -172,6 +181,14 @@
     sp('Kavya Joshi', 'Visa outcome', 'rejected', 'Refused on funds. Planning to reapply with a fresh bank statement.');
     sp('Meera Shetty', 'Documents', 'in_review', 'Transcripts and IELTS scorecard still to check.');
     sp('Karthik Iyer', 'Counselling', 'in_review', 'Second counselling session booked with parents.');
+    // Close the finished journeys (they stay in the Repository with all their history)
+    [['Nithya Ramesh', 'joined', 'Joined University of Waterloo, Fall 2025 intake.', 300], ['Sameer Khan', 'not_admitted', 'All four universities said no. Not reapplying this year.', 200],
+      ['Lavanya Gowda', 'withdrawn', 'Family decided she will study in India.', 150]].forEach(([name, outcome, note, ago]) => {
+      const st = s.students.find((x) => x.fullName === name);
+      Object.assign(st, { closedOutcome: outcome, closedNote: note, closedAt: daysAgo(ago, 15, 20), closedBy: admin.id });
+      const o = L.OUTCOMES.find((x) => x[0] === outcome);
+      log(st.id, admin.id, 'student_closed', `Moved to the Repository: ${o[1]}. Note: ${note}`, st.closedAt);
+    });
     const meera = s.students.find((x) => x.fullName === 'Meera Shetty');
     const rejectedDoc = s.documents.find((d) => d.studentId === meera.id && d.docType === 'Degree certificate');
     if (rejectedDoc) { rejectedDoc.status = 'rejected'; rejectedDoc.reviewComment = 'Scan is cut off at the bottom. Please re-upload the full page.'; }
@@ -225,10 +242,12 @@
   /* ---------- Rules shared with the server ---------- */
   const isStaff = (u) => u.role === 'admin' || u.role === 'supervisor'; // Admin or Manager
   const viewAll = (u) => isStaff(u);
-  const visibleStudents = (u) => db.students.filter((s) => viewAll(u) || s.managerId === u.id);
+  // Counsellors never see students in the Repository (closedAt set)
+  const visibleStudents = (u) => db.students.filter((s) => viewAll(u) || (s.managerId === u.id && !s.closedAt));
+  const activeStudents = (u) => visibleStudents(u).filter((s) => !s.closedAt);
   function studentFor(u, id, { edit = false } = {}) {
     const s = db.students.find((x) => x.id === Number(id));
-    if (!s || (!viewAll(u) && s.managerId !== u.id)) throw httpErr(404, 'Student not found.');
+    if (!s || (!viewAll(u) && (s.managerId !== u.id || s.closedAt))) throw httpErr(404, 'Student not found.');
     if (edit && !(isStaff(u) || (u.role === 'manager' && s.managerId === u.id))) throw httpErr(403, 'You can view this student but not change them.');
     return s;
   }
@@ -263,7 +282,7 @@
   const clean = (v) => { const t = String(v ?? '').trim(); return t === '' ? null : t; };
   function cleanStudent(body) {
     const out = {};
-    ['firstName', 'middleName', 'lastName', 'phone', 'email', 'city', 'leadSource', 'course', 'intake', 'budget', 'parentName', 'parentPhone', 'notes'].forEach((k) => {
+    ['firstName', 'middleName', 'lastName', 'phone', 'email', 'city', 'leadSource', 'leadSourceDetail', 'course', 'intake', 'budget', 'parentName', 'parentPhone', 'notes'].forEach((k) => {
       if (body[k] !== undefined) out[k] = clean(body[k]);
     });
     if (body.countries !== undefined) out.countries = (Array.isArray(body.countries) ? body.countries : String(body.countries || '').split(','))
@@ -283,7 +302,9 @@
     const p = phaseById(s.currentPhaseId);
     const apps = db.applications.filter((a) => a.studentId === s.id);
     const row = db.studentPhases.find((x) => x.studentId === s.id && x.phaseId === s.currentPhaseId);
+    const oc = L.OUTCOMES.find((o) => o[0] === s.closedOutcome);
     return { ...s, managerName: userName(s.managerId), currentPhaseName: p ? p.name : null, currentPhaseStatus: row ? row.status : null,
+      closedOutcome: s.closedOutcome || null, closedOutcomeLabel: oc ? oc[1] : null, closedNote: s.closedNote || null, closedAt: s.closedAt || null, closedByName: s.closedBy ? userName(s.closedBy) : null,
       pendingDocs: db.documents.filter((d) => d.studentId === s.id && d.status === 'pending').length,
       applicationCount: apps.length, acceptedCount: apps.filter((a) => a.status === 'accepted').length };
   }
@@ -485,6 +506,67 @@
     return out;
   }
   route('GET', '/settings/countries', () => ({ countries: allCountries() }));
+  // Lead sources (same rules as server/src/routes/settings.js)
+  const srcList = () => { db.leadSources = db.leadSources || []; return [...db.leadSources].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id); };
+  const srcName = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const srcLabel = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 60) || null;
+  const findSrc = (id) => { const x = (db.leadSources || []).find((y) => y.id === Number(id)); if (!x) throw httpErr(404, 'Source not found.'); return x; };
+  route('GET', '/settings/sources', () => ({ sources: srcList().map((x) => ({ ...x, leadCount: db.students.filter((st) => st.leadSource === x.name).length })) }));
+  route('POST', '/settings/sources', (b, q, u) => {
+    requireRole(u, 'admin', 'supervisor');
+    const name = srcName(b.name);
+    if (!name) throw httpErr(400, 'Enter the source name.');
+    if (srcList().some((x) => x.name.toLowerCase() === name.toLowerCase())) throw httpErr(409, `${name} is already on the list.`);
+    const x = { id: nextId('leadSources'), name, detailLabel: srcLabel(b.detailLabel), sortOrder: Math.max(0, ...srcList().map((y) => y.sortOrder)) + 1, active: true };
+    db.leadSources.push(x); save();
+    return { id: x.id };
+  });
+  route('PATCH', '/settings/sources/:id', (b, q, u, p) => {
+    requireRole(u, 'admin', 'supervisor');
+    const x = findSrc(p.id);
+    let renamed = 0;
+    if (b.name !== undefined) {
+      const name = srcName(b.name);
+      if (!name) throw httpErr(400, 'The source name cannot be empty.');
+      if (srcList().some((y) => y.id !== x.id && y.name.toLowerCase() === name.toLowerCase())) throw httpErr(409, `${name} is already on the list.`);
+      if (name !== x.name) { db.students.filter((st) => st.leadSource === x.name).forEach((st) => { st.leadSource = name; renamed++; }); x.name = name; }
+    }
+    if (b.detailLabel !== undefined) x.detailLabel = srcLabel(b.detailLabel);
+    if (b.active !== undefined) x.active = !!b.active;
+    if (b.direction === 'up' || b.direction === 'down') {
+      const list = srcList(); const i = list.indexOf(x), j = b.direction === 'up' ? i - 1 : i + 1;
+      if (j >= 0 && j < list.length) { [list[i], list[j]] = [list[j], list[i]]; list.forEach((y, k) => { y.sortOrder = k + 1; }); }
+    }
+    save();
+    return { ok: true, message: renamed ? `Renamed. ${renamed} lead${renamed === 1 ? '' : 's'} updated.` : 'Saved.' };
+  });
+  route('DELETE', '/settings/sources/:id', (b, q, u, p) => {
+    requireRole(u, 'admin', 'supervisor');
+    const x = findSrc(p.id);
+    const used = db.students.filter((st) => st.leadSource === x.name).length;
+    if (used) { x.active = false; save(); return { ok: true, hidden: true, message: `${used} lead${used === 1 ? '' : 's'} came from ${x.name}, so it was hidden instead of removed.` }; }
+    db.leadSources = db.leadSources.filter((y) => y.id !== x.id); save();
+    return { ok: true };
+  });
+  // Marketing (counting rules shared with the server: js/marketing-core.js)
+  const dateOk = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  function marketingData(q) {
+    const leads = db.students.filter((st) => (!dateOk(q.from) || st.createdAt >= `${q.from} 00:00:00`) && (!dateOk(q.to) || st.createdAt <= `${q.to} 23:59:59`))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .map((st) => ({ st, source: st.leadSource, detail: st.leadSourceDetail, enrolled: !!st.enrolled, outcome: st.closedOutcome || null, closed: !!st.closedAt }));
+    return { leads, sources: srcList() };
+  }
+  const leadOut = (l, sources) => {
+    const pl = L.marketing.placeOf(l, sources), st = l.st, o = L.OUTCOMES.find((x) => x[0] === st.closedOutcome);
+    return { id: st.id, studentCode: st.studentCode, fullName: st.fullName, phone: st.phone, email: st.email, source: pl.key, detail: pl.detail, enrolled: !!st.enrolled,
+      closedOutcome: st.closedOutcome || null, closedOutcomeLabel: o ? o[1] : null, phaseName: (phaseById(st.currentPhaseId) || {}).name || null, managerName: userName(st.managerId), createdAt: st.createdAt };
+  };
+  route('GET', '/reports/marketing', (b, q, u) => { requireRole(u, 'admin', 'supervisor'); const { leads, sources } = marketingData(q); return L.marketing.summarize(leads, sources); });
+  route('GET', '/reports/marketing/leads', (b, q, u) => {
+    requireRole(u, 'admin', 'supervisor');
+    const { leads, sources } = marketingData(q);
+    return { leads: leads.filter((l) => L.marketing.matches(l, sources, String(q.source || ''), q.detail || null)).map((l) => leadOut(l, sources)) };
+  });
   route('POST', '/settings/countries', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor');
     const raw = String(b.name ?? '');
@@ -532,7 +614,7 @@
     return {
       q: text,
       students: group(students, (s) => ({ id: s.id, studentCode: s.studentCode, fullName: s.fullName, phone: s.phone, city: s.city,
-        phaseName: (phaseById(s.currentPhaseId) || {}).name || null, managerName: userName(s.managerId), ...matchOf(s, SF) })),
+        phaseName: (phaseById(s.currentPhaseId) || {}).name || null, managerName: userName(s.managerId), inRepository: !!s.closedAt, ...matchOf(s, SF) })),
       applications: group(apps, (a) => ({ id: a.id, studentId: a.studentId, studentName: stu(a.studentId).fullName, studentCode: stu(a.studentId).studentCode,
         university: a.university, country: a.country, status: a.status, course: a.course, intake: a.intake,
         ...matchOf(a, [['university', 'University'], ['country', 'Country'], ['course', 'Course'], ['intake', 'Intake'], ['note', 'Note']]) })),
@@ -625,6 +707,12 @@
   // Students
   route('GET', '/students', (b, q, u) => {
     let list = visibleStudents(u);
+    // Active students by default; ?repository=1 lists the Repository (Admin and Manager only)
+    if (q.repository === '1') {
+      if (!isStaff(u)) throw httpErr(403, 'Only the Admin or a Manager can open the Repository.');
+      list = list.filter((s) => s.closedAt);
+      if (q.outcome) { if (!L.OUTCOMES.some((o) => o[0] === q.outcome)) throw httpErr(400, 'Unknown outcome.'); list = list.filter((s) => s.closedOutcome === q.outcome); }
+    } else list = list.filter((s) => !s.closedAt);
     if (q.q) { const t = q.q.toLowerCase(); list = list.filter((s) => [s.fullName, s.studentCode, s.phone, s.email, s.city].some((v) => String(v || '').toLowerCase().includes(t))); }
     if (q.phase) {
       // Same filter as the server: "12", "12:approved", "12:rejected", "12:waiting", or several joined by commas
@@ -649,8 +737,9 @@
     const d = db.students.find((x) => x.id !== exceptId && ((pk && phoneKey(x.phone) === pk) || (em && String(x.email || '').trim().toLowerCase() === em)));
     if (!d) return;
     const field = pk && phoneKey(d.phone) === pk ? 'phone number' : 'email';
-    if (viewAll(u) || d.managerId === u.id) {
-      throw Object.assign(httpErr(409, `This ${field} is already used by ${d.fullName} (Student ID ${d.studentCode}). Open that student instead of adding a new one.`, 'duplicate'), { data: { studentId: d.id } });
+    if (viewAll(u) || (d.managerId === u.id && !d.closedAt)) {
+      const where = d.closedAt && viewAll(u) ? ' They are in the Repository; open them and use Restore if they have come back.' : ' Open that student instead of adding a new one.';
+      throw Object.assign(httpErr(409, `This ${field} is already used by ${d.fullName} (Student ID ${d.studentCode}).${where}`, 'duplicate'), { data: { studentId: d.id } });
     }
     throw httpErr(409, `This student is already registered (same ${field}). Please check with the Admin or Manager.`, 'duplicate');
   }
@@ -705,7 +794,7 @@
     const newEmail = 'email' in f && String(f.email || '').toLowerCase() !== String(s.email || '').toLowerCase() ? f.email : null;
     if (newPhone || newEmail) checkDuplicate(u, newPhone, newEmail, s.id);
     if (f.countries) f.countries = resolveCountries(f.countries, u, s.countries || []);
-    const LABEL = { fullName: 'name', leadSource: 'lead source', parentName: 'parent name', parentPhone: 'parent phone' };
+    const LABEL = { fullName: 'name', leadSource: 'lead source', leadSourceDetail: 'lead source detail', parentName: 'parent name', parentPhone: 'parent phone' };
     const short = (v) => { v = Array.isArray(v) ? v.join(', ') : v; return v == null || v === '' ? '-' : String(v).length > 60 ? `${String(v).slice(0, 57)}…` : String(v); };
     const changes = Object.keys(f).filter((k) => !['firstName', 'middleName', 'lastName'].includes(k) && JSON.stringify(s[k] ?? null) !== JSON.stringify(f[k]))
       .map((k) => (k === 'notes' ? 'notes' : `${LABEL[k] || k.replace(/([A-Z])/g, ' $1').toLowerCase()}: ${short(s[k])} → ${short(f[k])}`));
@@ -727,14 +816,27 @@
     save();
     return { student: studentListItem(s) };
   });
-  route('DELETE', '/students/:id', (b, q, u, p) => {
+  // Students are never deleted; a finished journey goes to the Repository
+  route('DELETE', '/students/:id', () => { throw httpErr(405, 'Students are never deleted. Use Move to Repository instead.'); });
+  route('POST', '/students/:id/close', (b, q, u, p) => {
     requireRole(u, 'admin', 'supervisor');
     const s = studentFor(u, p.id);
-    db.students = db.students.filter((x) => x.id !== s.id);
-    db.studentPhases = db.studentPhases.filter((x) => x.studentId !== s.id);
-    db.applications = db.applications.filter((x) => x.studentId !== s.id);
-    db.documents = db.documents.filter((x) => x.studentId !== s.id);
-    db.activity = db.activity.filter((x) => x.studentId !== s.id);
+    if (s.closedAt) throw httpErr(409, 'This student is already in the Repository.');
+    const o = L.OUTCOMES.find((x) => x[0] === String(b.outcome || ''));
+    if (!o) throw httpErr(400, 'Choose how the journey ended.');
+    const note = String(b.note ?? '').trim().slice(0, 500) || null;
+    Object.assign(s, { closedOutcome: o[0], closedNote: note, closedAt: now(), closedBy: u.id, updatedAt: now() });
+    log(s.id, u.id, 'student_closed', `Moved to the Repository: ${o[1]}${note ? `. Note: ${note}` : ''}`);
+    save();
+    return { ok: true };
+  });
+  route('POST', '/students/:id/restore', (b, q, u, p) => {
+    requireRole(u, 'admin', 'supervisor');
+    const s = studentFor(u, p.id);
+    if (!s.closedAt) throw httpErr(409, 'This student is already active.');
+    const o = L.OUTCOMES.find((x) => x[0] === s.closedOutcome);
+    Object.assign(s, { closedOutcome: null, closedNote: null, closedAt: null, closedBy: null, updatedAt: now() });
+    log(s.id, u.id, 'student_restored', `Restored from the Repository (was: ${o ? o[1] : 'unknown'})`);
     save();
     return { ok: true };
   });
@@ -792,6 +894,13 @@
     if (b.status !== undefined) { if (!APP_STATUSES.includes(b.status)) throw httpErr(400, 'Unknown application status.'); out.status = b.status; }
     return out;
   }
+  // A university in a new country adds that country to the student (same as the server)
+  const addAppCountry = (s, country) => {
+    const c = String(country || '').trim();
+    if (!c || (s.countries || []).some((x) => x.toLowerCase() === c.toLowerCase())) return false;
+    s.countries = [...(s.countries || []), c];
+    return true;
+  };
   route('POST', '/students/:id/applications', (b, q, u, p) => {
     const s = studentFor(u, p.id, { edit: true });
     const un = db.universities.find((x) => x.id === Number(b.universityId) && x.active);
@@ -800,7 +909,8 @@
     const a = { id: nextId('applications'), studentId: s.id, universityId: un.id, course: null, intake: null, status: 'applied', appliedOn: null, decisionOn: null, note: null,
       ...f, updatedBy: u.id, createdAt: now(), updatedAt: now() };
     db.applications.push(a);
-    const detail = `Application added: ${un.name} (${un.country}), ${STATUS_LABEL[a.status]}`;
+    const added = addAppCountry(s, un.country);
+    const detail = `Application added: ${un.name} (${un.country}), ${STATUS_LABEL[a.status]}${added ? `. ${un.country} added to countries` : ''}`;
     log(s.id, u.id, 'application_added', detail);
     notify({ student: s, actor: u, subject: `Application: ${un.name}`, title: 'Application added', lines: [detail], important: a.status !== 'applied' });
     save();
@@ -816,6 +926,7 @@
       const nu = db.universities.find((x) => x.id === Number(b.universityId) && x.active);
       if (!nu) throw httpErr(400, 'Choose a university from the list.');
       f.universityId = nu.id;
+      if (addAppCountry(s, nu.country)) log(s.id, u.id, 'student_updated', `${nu.country} added to countries (new application university)`);
     }
     if (!Object.keys(f).length) return { ok: true };
     const prev = a.status;
@@ -888,8 +999,10 @@
 
   // Reports
   function summary(u) {
-    const students = visibleStudents(u);
+    const everyone = visibleStudents(u);
+    const students = everyone.filter((s) => !s.closedAt); // pipeline and totals: active only
     const ids = new Set(students.map((s) => s.id));
+    const allIds = new Set(everyone.map((s) => s.id));
     const byPhase = [...db.phases].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
       .map((p) => {
         const here = students.filter((s) => s.currentPhaseId === p.id);
@@ -899,13 +1012,13 @@
       });
     const managers = db.users.filter((x) => x.role === 'manager' && x.active && (u.role !== 'manager' || x.id === u.id)).sort((a, b) => a.name.localeCompare(b.name));
     const byManager = managers.map((m) => {
-      const mine = db.students.filter((s) => s.managerId === m.id).map((s) => s.id);
+      const mine = db.students.filter((s) => s.managerId === m.id && !s.closedAt).map((s) => s.id);
       const apps = db.applications.filter((a) => mine.includes(a.studentId));
       return { id: m.id, name: m.name, students: mine.length,
         pendingDocs: db.documents.filter((d) => mine.includes(d.studentId) && d.status === 'pending').length,
         awaitingDecision: apps.filter((a) => a.status === 'applied').length, accepted: apps.filter((a) => a.status === 'accepted').length };
     });
-    const apps = db.applications.filter((a) => ids.has(a.studentId));
+    const apps = db.applications.filter((a) => allIds.has(a.studentId));
     const tally = (keyFn, extra) => {
       const map = new Map();
       apps.forEach((a) => {
@@ -919,7 +1032,7 @@
     };
     const visaPhase = db.phases.find((p) => p.isVisaResult);
     const visa = { approved: 0, rejected: 0, pending: 0, in_review: 0 };
-    if (visaPhase) db.studentPhases.filter((x) => x.phaseId === visaPhase.id && ids.has(x.studentId)).forEach((x) => { visa[x.status]++; });
+    if (visaPhase) db.studentPhases.filter((x) => x.phaseId === visaPhase.id && allIds.has(x.studentId)).forEach((x) => { visa[x.status]++; });
     visa.approvalRate = visa.approved + visa.rejected ? Math.round((visa.approved / (visa.approved + visa.rejected)) * 100) : null;
     const cutoff = (() => { const d = new Date(Date.now() + 5.5 * 3600 * 1000 - 30 * 86400000); return d.toISOString().slice(0, 19).replace('T', ' '); })();
     const sources = {};
@@ -927,11 +1040,12 @@
     return {
       totals: { students: students.length, new30d: students.filter((s) => s.createdAt >= cutoff).length,
         pendingDocs: db.documents.filter((d) => ids.has(d.studentId) && d.status === 'pending').length },
-      byPhase, byManager, unassigned: u.role === 'manager' ? 0 : db.students.filter((s) => !s.managerId).length,
+      byPhase, byManager, unassigned: u.role === 'manager' ? 0 : db.students.filter((s) => !s.managerId && !s.closedAt).length,
       byCountry: tally((un) => un.country, (un) => ({ name: un.country })),
       byUniversity: tally((un) => `${un.name}||${un.country}`, (un) => ({ name: un.name, country: un.country })),
       visa,
-      leadSources: Object.entries(sources).map(([source, n]) => ({ source, students: n })).sort((a, b) => b.students - a.students)
+      leadSources: Object.entries(sources).map(([source, n]) => ({ source, students: n })).sort((a, b) => b.students - a.students),
+      outcomes: L.OUTCOMES.map(([key, label, group]) => ({ key, label, group, students: everyone.filter((s) => s.closedOutcome === key).length }))
     };
   }
   route('GET', '/reports/summary', (b, q, u) => { requireRole(u, 'admin', 'supervisor'); return summary(u); });
@@ -967,16 +1081,19 @@
   route('GET', '/activity/counsellors', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor');
     const today = L.todayIST();
-    return { counsellors: db.users.filter((x) => x.role === 'manager')
+    const people = (role) => db.users.filter((x) => x.role === role)
       .map((x) => {
         const acts = db.activity.filter((a) => a.userId === x.id);
         return { id: x.id, name: x.name, email: x.email, active: x.active, lastLoginAt: x.lastLoginAt,
-          students: db.students.filter((s) => s.managerId === x.id).length,
+          students: db.students.filter((s) => s.managerId === x.id && !s.closedAt).length,
           loginsToday: (db.logins || []).filter((l) => l.userId === x.id && l.event === 'login' && l.createdAt.startsWith(today)).length,
           actionsToday: acts.filter((a) => a.createdAt.startsWith(today)).length,
           lastActionAt: acts.map((a) => a.createdAt).sort().pop() || null };
       })
-      .sort((a, c) => (c.active - a.active) || String(c.lastLoginAt || '').localeCompare(String(a.lastLoginAt || '')) || a.name.localeCompare(c.name)) };
+      .sort((a, c) => (c.active - a.active) || String(c.lastLoginAt || '').localeCompare(String(a.lastLoginAt || '')) || a.name.localeCompare(c.name));
+    const out = { counsellors: people('manager') };
+    if (u.role === 'admin') out.managers = people('supervisor');
+    return out;
   });
   route('POST', '/students/assign', (b, q, u) => {
     requireRole(u, 'admin', 'supervisor');
@@ -1130,19 +1247,43 @@
       } else window.open(url, '_blank', 'noopener');
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     },
-    exportExcel() {
+    exportMarketing(period = {}) {
       if (!db) load();
+      const u = sessionUser();
+      if (!u || !isStaff(u)) return L.toast('You do not have access to export.', 'err');
+      const { leads, sources } = marketingData(period);
+      const sum = L.marketing.summarize(leads, sources);
+      const res = (x) => [x.leads, x.active, x.enrolled, x.joined, x.lost, x.deferred, x.wrong];
+      const resCols = [{ header: 'Leads', width: 8 }, { header: 'Active', width: 8 }, { header: 'Enrolled', width: 9 }, { header: 'Admitted and joined', width: 18 },
+        { header: 'Lost', width: 7 }, { header: 'Deferred', width: 9 }, { header: 'Wrong entries', width: 13 }];
+      const span = dateOk(period.from) || dateOk(period.to) ? `${period.from || 'start'}-to-${period.to || 'today'}` : 'all-time';
+      const details = [];
+      sum.sources.forEach((r) => r.details.forEach((d) => details.push([r.name, d.detail, ...res(d)])));
+      L.xlsx.download(`lehar-marketing-${span}.xlsx`, [
+        { name: 'Sources', columns: [{ header: 'Source', width: 20 }, ...resCols, { header: 'Conversion %', width: 13 }],
+          rows: [...sum.sources.map((r) => [r.name, ...res(r), r.conversion ?? '']), ['Total', ...res(sum.total), sum.total.conversion ?? '']] },
+        { name: 'Source details', columns: [{ header: 'Source', width: 18 }, { header: 'Detail', width: 30 }, ...resCols], rows: details },
+        { name: 'Leads', columns: [{ header: 'Student ID', width: 12 }, { header: 'Name', width: 24 }, { header: 'Phone', width: 15 }, { header: 'Source', width: 16 },
+          { header: 'Detail', width: 24 }, { header: 'Added on', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Counsellor', width: 18 }, { header: 'Enrolled', width: 10 }, { header: 'Outcome', width: 24 }],
+          rows: leads.map((l) => { const a = leadOut(l, sources); return [a.studentCode, a.fullName, a.phone, a.source, a.detail, a.createdAt, a.phaseName, a.managerName, a.enrolled ? 'Yes' : 'No', a.closedOutcomeLabel]; }) }
+      ]);
+    },
+    exportExcel(period = {}) {
+      if (!db) load();
+      const inPeriod = (t) => (!period.from || t >= `${period.from} 00:00:00`) && (!period.to || t <= `${period.to} 23:59:59`);
       const u = sessionUser();
       if (!u || !isStaff(u)) return L.toast('You do not have access to export.', 'err');
       const sum = summary(u);
       const ph = (id) => (phaseById(id) || {}).name || '';
-      L.xlsx.download(`lehar-export-${L.todayIST()}.xlsx`, [
+      L.xlsx.download(`lehar-export-${L.todayIST()}-${period.name || 'all-time'}.xlsx`, [
         { name: 'Students', columns: [{ header: 'Student ID', width: 12 }, { header: 'Name', width: 24 }, { header: 'Phone', width: 15 }, { header: 'Email', width: 28 },
-          { header: 'City', width: 14 }, { header: 'Lead source', width: 14 }, { header: 'Countries', width: 22 }, { header: 'Course', width: 26 },
+          { header: 'City', width: 14 }, { header: 'Lead source', width: 14 }, { header: 'Source detail', width: 20 }, { header: 'Countries', width: 22 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Budget', width: 14 }, { header: 'Parent', width: 18 }, { header: 'Parent phone', width: 15 },
-          { header: 'Counsellor', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Enrolled', width: 10 }, { header: 'Applications', width: 12 }, { header: 'Accepted', width: 10 }, { header: 'Added on', width: 18 }],
-          rows: [...db.students].sort((a, b) => String(a.studentCode).localeCompare(String(b.studentCode))).map((s) => { const it = studentListItem(s); return [s.studentCode, s.fullName, s.phone, s.email, s.city, s.leadSource,
-            (s.countries || []).join(', '), s.course, s.intake, s.budget, s.parentName, s.parentPhone, it.managerName, ph(s.currentPhaseId), s.enrolled ? 'Yes' : 'No', it.applicationCount, it.acceptedCount, s.createdAt]; }) },
+          { header: 'Counsellor', width: 18 }, { header: 'Current phase', width: 18 }, { header: 'Enrolled', width: 10 }, { header: 'Applications', width: 12 }, { header: 'Accepted', width: 10 }, { header: 'Added on', width: 18 },
+          { header: 'Status', width: 12 }, { header: 'Outcome', width: 24 }, { header: 'Closed on', width: 18 }, { header: 'Closing note', width: 36 }],
+          rows: [...db.students].sort((a, b) => String(a.studentCode).localeCompare(String(b.studentCode))).map((s) => { const it = studentListItem(s); return [s.studentCode, s.fullName, s.phone, s.email, s.city, s.leadSource, s.leadSourceDetail,
+            (s.countries || []).join(', '), s.course, s.intake, s.budget, s.parentName, s.parentPhone, it.managerName, ph(s.currentPhaseId), s.enrolled ? 'Yes' : 'No', it.applicationCount, it.acceptedCount, s.createdAt,
+            s.closedAt ? 'Repository' : 'Active', it.closedOutcomeLabel, s.closedAt, s.closedNote]; }) },
         { name: 'Applications', columns: [{ header: 'Student ID', width: 12 }, { header: 'Student', width: 24 }, { header: 'University', width: 34 }, { header: 'Country', width: 14 }, { header: 'Course', width: 26 },
           { header: 'Intake', width: 12 }, { header: 'Status', width: 12 }, { header: 'Applied on', width: 12 }, { header: 'Decision on', width: 12 }, { header: 'Note', width: 30 }],
           rows: db.applications.map((a) => { const s = db.students.find((x) => x.id === a.studentId) || {}; const un = uniById(a.universityId) || {};
@@ -1155,12 +1296,12 @@
         { name: 'Results by university', columns: [{ header: 'University', width: 34 }, { header: 'Country', width: 14 }, { header: 'Applications', width: 13 },
           { header: 'Accepted', width: 10 }, { header: 'Rejected', width: 10 }, { header: 'Waitlisted', width: 11 }, { header: 'Waiting for decision', width: 20 }, { header: 'Acceptance rate %', width: 17 }],
           rows: sum.byUniversity.map((x) => [x.name, x.country, x.total, x.accepted, x.rejected, x.waitlisted, x.applied, x.acceptanceRate ?? '']) },
-        { name: 'Sign-ins (90 days)', columns: [{ header: 'When (IST)', width: 20 }, { header: 'Person', width: 22 }, { header: 'Email used', width: 28 },
+        { name: 'Sign-ins', columns: [{ header: 'When (IST)', width: 20 }, { header: 'Person', width: 22 }, { header: 'Email used', width: 28 },
           { header: 'Event', width: 16 }, { header: 'IP address', width: 18 }, { header: 'Browser / device', width: 60 }],
-          rows: (db.logins || []).filter((l) => seesLogOf(u, l.userId) && l.createdAt >= daysAgo(90, 0, 0)).sort((a, b) => b.id - a.id)
+          rows: (db.logins || []).filter((l) => seesLogOf(u, l.userId) && inPeriod(l.createdAt)).sort((a, b) => b.id - a.id)
             .map((l) => [l.createdAt, userName(l.userId) || '', l.email, { login: 'Signed in', logout: 'Signed out', failed: 'Failed sign-in' }[l.event], l.ip, l.userAgent]) },
-        { name: 'Activity log (90 days)', columns: [{ header: 'When (IST)', width: 20 }, { header: 'Person', width: 22 }, { header: 'Student', width: 24 }, { header: 'What happened', width: 80 }],
-          rows: db.activity.filter((a) => seesLogOf(u, a.userId) && a.createdAt >= daysAgo(90, 0, 0)).sort((a, b) => b.id - a.id)
+        { name: 'Activity log', columns: [{ header: 'When (IST)', width: 20 }, { header: 'Person', width: 22 }, { header: 'Student', width: 24 }, { header: 'What happened', width: 80 }],
+          rows: db.activity.filter((a) => seesLogOf(u, a.userId) && inPeriod(a.createdAt)).sort((a, b) => b.id - a.id)
             .map((a) => [a.createdAt, userName(a.userId) || '', (db.students.find((s) => s.id === a.studentId) || {}).fullName || '', a.detail]) }
       ]);
     },

@@ -19,6 +19,11 @@
     // Country tick boxes: the full list, then Other. Admins and Managers type a new country next to Other;
     // it is added to the list for everyone. A Counsellor's Other is saved as "Other".
     const canAddCountry = L.can.manageSettings(u);
+    // Lead sources from Settings; an old source a lead still has stays in the list for that lead
+    const sources = (L.state.refs.sources || []).filter((x) => x.active || x.name === s.leadSource);
+    const srcNames = sources.map((x) => x.name);
+    if (s.leadSource && !srcNames.includes(s.leadSource)) srcNames.push(s.leadSource);
+    const srcDetailLabel = (name) => (sources.find((x) => x.name === name) || {}).detailLabel || null;
     const countryList = L.countryList();
     const countryChecks = [...countryList, 'Other'].map((c) => `<label><input type="checkbox" name="countries[]" value="${esc(c)}"${(s.countries || []).includes(c) ? ' checked' : ''}${c === 'Other' ? ' data-other' : ''}> ${esc(c)}</label>`).join('');
     const extraCountries = (s.countries || []).filter((c) => c !== 'Other' && !countryList.includes(c));
@@ -36,7 +41,9 @@
         <div class="field"><label for="lf-phone">Phone <span class="req">*</span></label><input id="lf-phone" name="phone" type="tel" required value="${esc(s.phone || '')}"></div>
         <div class="field"><label for="lf-email">Email</label><input id="lf-email" name="email" type="email" value="${esc(s.email || '')}"></div>
         <div class="field"><label for="lf-city">City</label><input id="lf-city" name="city" type="text" value="${esc(s.city || '')}"></div>
-        <div class="field"><label for="lf-src">Lead source</label><select id="lf-src" name="leadSource">${L.options(L.LEAD_SOURCES.includes(s.leadSource) || !s.leadSource ? L.LEAD_SOURCES : [...L.LEAD_SOURCES, s.leadSource], s.leadSource, { blank: 'Choose…' })}</select></div>
+        <div class="field"><label for="lf-src">Lead source</label><select id="lf-src" name="leadSource">${L.options(srcNames, s.leadSource, { blank: 'Choose…' })}</select></div>
+        <div class="field" data-src-detail${srcDetailLabel(s.leadSource) ? '' : ' hidden'}><label for="lf-srcd"><span data-src-detail-label>${esc(srcDetailLabel(s.leadSource) || 'Details')}</span> <span class="req">*</span></label>
+          <input id="lf-srcd" name="leadSourceDetail" type="text" maxlength="120" autocomplete="off" value="${esc(s.leadSourceDetail || '')}"></div>
         ${managerField || '<div></div>'}
         <div class="form-section">Preferences</div>
         <fieldset class="field full" style="border:0;padding:0;margin:0"><legend class="label-text" style="margin-bottom:6px">Target countries</legend><div class="checks">${countryChecks}</div>
@@ -58,6 +65,13 @@
         <div class="field full"><label for="lf-notes">Notes</label><textarea id="lf-notes" name="notes">${esc(s.notes || '')}</textarea></div>
       </div>`,
       onOpen: (box) => {
+        // A source like College leads asks one more question (its detail label)
+        const src = box.querySelector('#lf-src');
+        src.addEventListener('change', () => {
+          const lab = srcDetailLabel(src.value);
+          box.querySelector('[data-src-detail]').hidden = !lab;
+          if (lab) { box.querySelector('[data-src-detail-label]').textContent = lab; box.querySelector('#lf-srcd').focus(); }
+        });
         // Show the "Other country" box only while Other is ticked
         const other = box.querySelector('input[data-other]');
         const otherBox = box.querySelector('[data-other-box]');
@@ -86,6 +100,11 @@
         if (!data.phone) throw new Error('Enter a phone number.');
         if (data.email && !/^\S+@\S+\.\S+$/.test(data.email)) throw new Error('Enter a valid email or leave it blank.');
         if (data.enrolled !== undefined) data.enrolled = data.enrolled === 'yes';
+        const detailLabel = srcDetailLabel(data.leadSource);
+        if (detailLabel) {
+          data.leadSourceDetail = String(data.leadSourceDetail || '').trim();
+          if (!data.leadSourceDetail) throw new Error(`Please fill in “${detailLabel}” for this lead source.`);
+        } else data.leadSourceDetail = null;
         if (data.managerId !== undefined) data.managerId = data.managerId ? Number(data.managerId) : null;
         const addsCountry = data.countries.some((c) => c !== 'Other' && !countryList.includes(c));
         if (student) {

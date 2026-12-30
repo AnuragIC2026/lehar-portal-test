@@ -28,8 +28,10 @@
             <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
               ${mini('Approval rate', v.approvalRate == null ? '-' : `${v.approvalRate}%`)}${mini('Approved', v.approved)}${mini('Rejected', v.rejected)}${mini('Waiting', v.in_review + v.pending)}
             </div>
-            <h3 style="margin:20px 0 10px">Lead sources</h3>
-            ${sum.leadSources.length ? L.bars(sum.leadSources.map((s) => ({ label: s.source, value: s.students })), {}) : '<p class="muted">No leads yet.</p>'}
+            <h3 style="margin:20px 0 10px">Journey outcomes <a class="small" href="#/repository" style="font-weight:400;margin-left:6px">Open the Repository</a></h3>
+            ${(sum.outcomes || []).some((o) => o.students) ? L.bars(sum.outcomes.filter((o) => o.students).map((o) => ({ label: o.label, value: o.students,
+              color: { success: '#1E9E5A', lost: '#D93838', paused: '#F2B705', invalid: '#8A94A6' }[o.group], href: `#/repository?outcome=${o.key}` }))) : '<p class="muted">No one is in the Repository yet.</p>'}
+            <p class="small soft" style="margin-top:10px">Lead sources are on the <a href="#/marketing">Marketing</a> page.</p>
           </div>
         </section>
       </div>
@@ -51,7 +53,7 @@
       </section>
       <p class="small soft" style="margin-top:12px">Acceptance rate = accepted ÷ (accepted + rejected). “Waiting” means applied with no decision yet. Waiting and waitlisted applications are not counted in the rate.</p>`;
     const ex = el.querySelector('[data-export]');
-    if (ex) ex.addEventListener('click', () => L.api.exportExcel());
+    if (ex) ex.addEventListener('click', () => L.exportDialog());
   };
 
   function mini(label, value) {

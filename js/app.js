@@ -12,8 +12,9 @@
   /* ---------- Reference data (phases, universities, users) ---------- */
   L.loadRefs = async function (force = false) {
     if (L.state.refs && !force) return L.state.refs;
-    const [ph, un, us, co] = await Promise.all([L.api.get('/settings/phases'), L.api.get('/settings/universities'), L.api.get('/users/lite'), L.api.get('/settings/countries')]);
-    L.state.refs = { phases: ph.phases, universities: un.universities, users: us.users, countries: co.countries };
+    const [ph, un, us, co, so] = await Promise.all([L.api.get('/settings/phases'), L.api.get('/settings/universities'), L.api.get('/users/lite'),
+      L.api.get('/settings/countries'), L.api.get('/settings/sources')]);
+    L.state.refs = { phases: ph.phases, universities: un.universities, users: us.users, countries: co.countries, sources: so.sources };
     return L.state.refs;
   };
   L.managers = () => (L.state.refs ? L.state.refs.users.filter((u) => u.role === 'manager' && u.active) : []);
@@ -41,6 +42,9 @@
     { re: /^\/students$/, view: 'students', nav: 'students' },
     { re: /^\/students\/(\d+)$/, view: 'student', nav: 'students', params: ['id'] },
     { re: /^\/reports$/, view: 'reports', nav: 'reports', staff: true },
+    { re: /^\/repository$/, view: 'repository', nav: 'repository', staff: true },
+    { re: /^\/marketing$/, view: 'marketing', nav: 'marketing', staff: true },
+    { re: /^\/settings\/sources$/, view: 'sources', nav: 'sources', staff: true },
     { re: /^\/activity$/, view: 'activity', nav: 'activity', staff: true },
     { re: /^\/messages$/, view: 'messages', nav: 'messages' },
     { re: /^\/messages\/(\d+)$/, view: 'messages', nav: 'messages', params: ['cid'], staff: true },
@@ -179,13 +183,16 @@
       navLink('#/students', 'students', 'students', L.isStaff(user) ? 'Students' : 'My students') +
       `<a href="#/messages" data-nav="messages">${L.icon('chat')}<span>Messages</span><span class="nav-badge" data-unread hidden>0</span></a>`;
     if (L.isStaff(user)) {
-      html += navLink('#/reports', 'reports', 'reports', 'Reports') +
+      html += navLink('#/repository', 'repository', 'archive', 'Repository') +
+        navLink('#/reports', 'reports', 'reports', 'Reports') +
+        navLink('#/marketing', 'marketing', 'megaphone', 'Marketing') +
         navLink('#/activity', 'activity', 'clock', 'Activity log') +
         '<div class="group">Settings</div>' +
         navLink('#/settings/users', 'users', 'users', user.role === 'admin' ? 'Users' : 'Counsellors') +
         navLink('#/settings/phases', 'phases', 'phases', 'Journey phases') +
         navLink('#/settings/universities', 'universities', 'university', 'Universities') +
-        navLink('#/settings/countries', 'countries', 'globe', 'Countries');
+        navLink('#/settings/countries', 'countries', 'globe', 'Countries') +
+        navLink('#/settings/sources', 'sources', 'tag', 'Lead sources');
       if (L.isDemo) html += navLink('#/outbox', 'outbox', 'mail', 'Demo outbox');
     }
     return html;

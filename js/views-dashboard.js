@@ -58,17 +58,23 @@
       const phases = L.phaseChartRows(L.state.refs.phases, sum.byPhase);
       const signedInToday = team.counsellors.filter((c) => c.active && c.lastLoginAt && c.lastLoginAt.slice(0, 10) === L.todayIST()).length;
       const activeCounsellors = team.counsellors.filter((c) => c.active).length;
+      const managers = team.managers || null;
+      const mgrsToday = managers ? managers.filter((c) => c.active && c.lastLoginAt && c.lastLoginAt.slice(0, 10) === L.todayIST()).length : 0;
       el.innerHTML = head('All students · Admin') + `
         <div class="grid grid-4" style="margin-bottom:16px">
           ${kpi('Students', sum.totals.students, `${sum.unassigned} not assigned to a counsellor`)}
           ${kpi('New leads, last 30 days', sum.totals.new30d, 'Added in the last 30 days')}
           ${kpi('Documents to review', sum.totals.pendingDocs, 'Uploaded, not yet approved or rejected')}
-          ${kpi('Counsellors signed in today', `${signedInToday} / ${activeCounsellors}`, 'See the Activity log for details')}
+          ${kpi('Counsellors signed in today', `${signedInToday} / ${activeCounsellors}`, managers ? `Managers: ${mgrsToday} / ${managers.filter((c) => c.active).length} signed in today` : 'See the Activity log for details')}
         </div>
         <section class="card" style="margin-bottom:16px">
           <div class="card-head"><h2>Counsellors</h2><a href="#/activity" class="small">Full activity log</a></div>
           <div class="card-body">${L.counsellorCards(team.counsellors)}</div>
         </section>
+        ${managers ? `<section class="card" style="margin-bottom:16px">
+          <div class="card-head"><h2>Managers</h2><a href="#/activity" class="small">Full activity log</a></div>
+          <div class="card-body">${L.counsellorCards(managers, { managers: true })}</div>
+        </section>` : ''}
         <div class="grid grid-3-1">
           <section class="card">
             <div class="card-head"><h2>Students by phase</h2><a href="#/reports" class="small">Reports · visa rate ${esc(visaRate)}</a></div>

@@ -41,8 +41,17 @@
     openDocument(id, { download = false } = {}) {
       window.open(`${base}/documents/${id}/download${download ? '' : '?inline=1'}`, '_blank', 'noopener');
     },
-    exportExcel() {
-      window.location.href = `${base}/reports/export.xlsx`;
+    exportMarketing(period = {}) {
+      const q = new URLSearchParams();
+      if (period.from) q.set('from', period.from);
+      if (period.to) q.set('to', period.to);
+      window.location.href = `${base}/reports/marketing.xlsx${q.toString() ? `?${q}` : ''}`;
+    },
+    exportExcel(period = {}) {
+      const q = new URLSearchParams();
+      if (period.from) q.set('from', period.from);
+      if (period.to) q.set('to', period.to);
+      window.location.href = `${base}/reports/export.xlsx${q.toString() ? `?${q}` : ''}`;
     }
   };
 })();

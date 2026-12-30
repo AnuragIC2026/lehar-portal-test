@@ -17,15 +17,15 @@
     return L.fmtDateTime(ts);
   };
 
-  L.counsellorCards = (list, { linkTo = true } = {}) => {
-    if (!list.length) return '<p class="empty">No counsellors yet. Add them under Settings → Users.</p>';
+  L.counsellorCards = (list, { linkTo = true, managers = false } = {}) => {
+    if (!list.length) return `<p class="empty">No ${managers ? 'managers' : 'counsellors'} yet. Add them under Settings → Users.</p>`;
     return `<div class="grid counsellor-grid">${list.map((c) => {
       const today = c.lastLoginAt && c.lastLoginAt.slice(0, 10) === L.todayIST();
       const tag = linkTo ? 'a' : 'div';
       return `<${tag} class="card counsellor-card${c.active ? '' : ' inactive'}"${linkTo ? ` href="#/activity?userId=${c.id}"` : ''}>
         <div class="row" style="flex-wrap:nowrap"><span class="avatar sm" aria-hidden="true">${esc(L.initials(c.name))}</span>
           <div style="min-width:0"><div class="cell-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</div>
-          <div class="small soft">${c.active ? `${c.students} student${c.students === 1 ? '' : 's'}` : 'Deactivated'}</div></div></div>
+          <div class="small soft">${!c.active ? 'Deactivated' : managers ? 'Manager' : `${c.students} student${c.students === 1 ? '' : 's'}`}</div></div></div>
         <div style="margin-top:8px">${today ? '<span class="badge st-green">Signed in today</span>' : '<span class="badge st-gray">Not signed in today</span>'}</div>
         <dl class="mini-dl"><div><dt>Last sign-in</dt><dd>${esc(L.lastSeen(c.lastLoginAt))}</dd></div>
           <div><dt>Today</dt><dd>${c.actionsToday} change${c.actionsToday === 1 ? '' : 's'}</dd></div>
@@ -42,7 +42,7 @@
       tab: ctx.query.tab === 'actions' ? 'actions' : 'signins',
       userId: ctx.query.userId || '', from: ctx.query.from || '', to: ctx.query.to || '', event: ctx.query.event || '', q: ctx.query.q || ''
     };
-    const { counsellors } = await L.api.get('/activity/counsellors');
+    const { counsellors, managers } = await L.api.get('/activity/counsellors');
 
     el.innerHTML = `
       <div class="page-head"><div><h1>Activity log</h1><p class="sub">${ctx.user.role === 'admin' ? 'When each counsellor signs in, and every change anyone makes (IST)' : 'When each counsellor signs in, and every change they make (IST)'}</p></div></div>
@@ -50,6 +50,10 @@
         <div class="card-head"><h2>Counsellors</h2><span class="small muted">Click a counsellor to see only their activity</span></div>
         <div class="card-body">${L.counsellorCards(counsellors)}</div>
       </section>
+      ${managers ? `<section class="card" style="margin-bottom:16px">
+        <div class="card-head"><h2>Managers</h2><span class="small muted">Click a manager to see only their activity</span></div>
+        <div class="card-body">${L.counsellorCards(managers, { managers: true })}</div>
+      </section>` : ''}
       <section class="card">
         <div class="tabs" role="tablist" aria-label="Log type">
           <button role="tab" data-tab="signins" aria-selected="${state.tab === 'signins'}">Sign-ins</button>

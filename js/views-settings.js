@@ -298,4 +298,64 @@
         ${m.studentId ? `<a class="small" href="#/students/${m.studentId}">Open student</a>` : ''}</div>`).join('')
         : '<p class="empty">No emails yet. Try moving a student to another phase while signed in as Admin. The assigned counsellor gets an email.</p>'}</section>`;
   };
+  /* ---------- Lead sources (Admin and Manager) ----------
+     The list in the lead form and on the Marketing page. A source can ask one extra question, e.g. College name. */
+  L.views.sources = async (el) => {
+    const { sources } = await L.api.get('/settings/sources');
+    el.innerHTML = `
+      <div class="page-head"><div><h1>Lead sources</h1><p class="sub">Where leads come from, in the lead form and on the Marketing page</p></div>
+        <div class="actions"><button class="btn btn-primary" data-add>${L.icon('plus')}Add source</button></div></div>
+      <section class="card">
+        <div class="card-body"><p class="muted small">Rename a source by editing its name; its leads are renamed with it. The extra question is asked in the lead form when this source is picked (for example College name for College leads); leave it empty for none. A source that leads already came from is hidden instead of removed, so the Marketing numbers stay right.</p></div>
+        <ol class="phase-list source-list">${sources.map((x, i) => `<li class="${x.active ? '' : 'hidden-phase'}" data-id="${x.id}">
+          <span class="num">${i + 1}</span>
+          <span class="pname row"><label class="sr-only" for="sn-${x.id}">Source ${i + 1} name</label><input id="sn-${x.id}" type="text" maxlength="60" value="${esc(x.name)}" data-sname="${x.id}">
+            <span class="small soft nowrap">${x.leadCount} lead${x.leadCount === 1 ? '' : 's'}</span>${x.active ? '' : '<span class="badge st-gray plain">Hidden</span>'}</span>
+          <span class="pcolor"><label class="sr-only" for="sd-${x.id}">Extra question for ${esc(x.name)}</label>
+            <input id="sd-${x.id}" type="text" maxlength="60" value="${esc(x.detailLabel || '')}" placeholder="Extra question (none)" data-sdetail="${x.id}"></span>
+          <span class="row nowrap">
+            <button class="icon-btn" data-up="${x.id}" aria-label="Move ${esc(x.name)} up"${i === 0 ? ' disabled' : ''}>${L.icon('up')}</button>
+            <button class="icon-btn" data-down="${x.id}" aria-label="Move ${esc(x.name)} down"${i === sources.length - 1 ? ' disabled' : ''}>${L.icon('down')}</button>
+            ${x.active ? `<button class="btn btn-sm btn-danger" data-remove="${x.id}">Remove</button>` : `<button class="btn btn-sm" data-show="${x.id}">Show again</button>`}
+          </span></li>`).join('')}</ol>
+      </section>`;
+    const done = async (msg) => { await L.loadRefs(true); if (msg) L.toast(msg); L.refresh(); };
+    el.querySelector('[data-add]').addEventListener('click', () => L.modal({
+      title: 'Add lead source', size: 'sm', submitLabel: 'Add',
+      body: `<div class="field"><label for="ns-name">Source name <span class="req">*</span></label><input id="ns-name" name="name" type="text" required maxlength="60" placeholder="e.g. Education fair"></div>
+        <div class="field"><label for="ns-detail">Extra question <span class="soft">(optional)</span></label><input id="ns-detail" name="detailLabel" type="text" maxlength="60" placeholder="e.g. Which fair?">
+          <span class="help">Asked in the lead form when this source is picked.</span></div>`,
+      onSubmit: async (fd) => {
+        const name = String(fd.get('name') || '').trim();
+        if (!name) throw new Error('Enter the source name.');
+        await L.api.post('/settings/sources', { name, detailLabel: String(fd.get('detailLabel') || '') });
+        await done('Source added.');
+      }
+    }));
+    el.addEventListener('change', async (e) => {
+      const n = e.target.closest('[data-sname]'), d = e.target.closest('[data-sdetail]');
+      if (!n && !d) return;
+      try {
+        const res = n ? await L.api.patch(`/settings/sources/${n.dataset.sname}`, { name: n.value })
+          : await L.api.patch(`/settings/sources/${d.dataset.sdetail}`, { detailLabel: d.value });
+        await done(res.message || 'Saved.');
+      } catch (err) { L.fail(err); L.refresh(); }
+    });
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-up],[data-down],[data-remove],[data-show]');
+      if (!b) return;
+      try {
+        if (b.dataset.up) await L.api.patch(`/settings/sources/${b.dataset.up}`, { direction: 'up' });
+        if (b.dataset.down) await L.api.patch(`/settings/sources/${b.dataset.down}`, { direction: 'down' });
+        if (b.dataset.show) await L.api.patch(`/settings/sources/${b.dataset.show}`, { active: true });
+        if (b.dataset.remove) {
+          const x = sources.find((y) => y.id === Number(b.dataset.remove));
+          if (!(await L.confirm(`Remove ${x.name}?`, x.leadCount ? `${x.leadCount} lead${x.leadCount === 1 ? '' : 's'} came from ${x.name}, so it will be hidden from the lead form, not removed.` : 'It is taken off the list.', { confirmLabel: 'Remove' }))) return;
+          const res = await L.api.del(`/settings/sources/${x.id}`);
+          return done(res.message || 'Removed.');
+        }
+        await done();
+      } catch (err) { L.fail(err); }
+    });
+  };
 })();
