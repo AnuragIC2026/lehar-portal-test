@@ -212,21 +212,21 @@
 
   function table(list, showManager, total, showEnrolled) {
     if (!list.length) return `<div class="empty">${total ? 'No students match these filters.' : 'No students yet. Use “Add lead” to add the first one.'}</div>`;
-    return `<div class="table-wrap"><table class="cards-sm" class="cards-sm">
+    return `<div class="table-wrap"><table class="cards-sm">
       <caption class="sr-only">Students</caption>
-      <thead><tr>${showManager ? '<th class="check"><input type="checkbox" data-pick-all aria-label="Select all students shown"></th>' : ''}<th>Student</th><th>Phase</th>${showEnrolled ? '<th>Enrolled</th>' : ''}${showManager ? '<th class="hide-sm">Counsellor</th>' : ''}<th class="hide-sm">Countries</th><th class="hide-sm">Intake</th>
-        <th class="num">Docs to review</th><th class="num">Offers</th><th class="hide-sm">Updated</th></tr></thead>
+      <thead><tr>${showManager ? '<th class="check"><input type="checkbox" data-pick-all aria-label="Select all students shown"></th>' : ''}<th>Student</th><th>Phase</th>${showEnrolled ? '<th>Enrolled</th>' : ''}${showManager ? '<th class="hide-sm">Counsellor</th>' : ''}<th class="hide-sm hide-md">Countries</th><th class="hide-sm hide-md">Intake</th>
+        <th class="num">Docs to review</th><th class="num">Offers</th><th class="hide-sm hide-md">Updated</th></tr></thead>
       <tbody>${list.map((s) => `<tr class="clickable" data-id="${s.id}">
         ${showManager ? `<td class="check"><input type="checkbox" data-pick value="${s.id}" aria-label="Select ${esc(s.fullName)}"></td>` : ''}
         <td><div class="cell-title"><a href="#/students/${s.id}">${esc(s.fullName)}</a></div><div class="small soft">${s.studentCode ? `${esc(s.studentCode)} · ` : ''}${esc(s.phone || '')}${s.city ? ` · ${esc(s.city)}` : ''}</div></td>
         <td>${L.phaseTag(s)}</td>
         ${showEnrolled ? `<td>${L.enrolledBadge(s.enrolled)}</td>` : ''}
         ${showManager ? `<td class="hide-sm">${s.managerName ? esc(s.managerName) : '<span class="soft">Not assigned</span>'}</td>` : ''}
-        <td class="hide-sm">${esc((s.countries || []).join(', ') || '-')}</td>
-        <td class="hide-sm nowrap">${esc(s.intake || '-')}</td>
+        <td class="hide-sm hide-md">${esc((s.countries || []).join(', ') || '-')}</td>
+        <td class="hide-sm hide-md nowrap">${esc(s.intake || '-')}</td>
         <td class="num">${s.pendingDocs ? `<span class="badge st-in_review">${s.pendingDocs}</span>` : '<span class="soft">0</span>'}</td>
         <td class="num">${s.applicationCount ? `${s.acceptedCount} / ${s.applicationCount}` : '<span class="soft">-</span>'}</td>
-        <td class="hide-sm small soft nowrap">${esc(L.fmtDate(s.updatedAt))}</td></tr>`).join('')}</tbody></table></div>
+        <td class="hide-sm hide-md small soft nowrap">${esc(L.fmtDate(s.updatedAt))}</td></tr>`).join('')}</tbody></table></div>
       <p class="small soft" style="padding:10px 16px">${list.length} student${list.length === 1 ? '' : 's'} shown. “Offers” is accepted out of applications made.</p>`;
   }
 })();

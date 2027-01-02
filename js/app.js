@@ -28,7 +28,7 @@
   /* Phones: list tables marked cards-sm are shown as stacked cards (see styles.css). Each cell gets its
      column name as data-label, and the first real cell is the card's title. */
   function labelTables(root) {
-    root.querySelectorAll('table.cards-sm:not([data-labelled])').forEach((t) => {
+    root.querySelectorAll('table.cards-sm:not([data-labelled]), table.cards-md:not([data-labelled])').forEach((t) => {
       const heads = [...t.querySelectorAll('thead th')].map((th) => (th.querySelector('.sr-only') ? '' : th.textContent.trim()));
       t.querySelectorAll('tbody tr').forEach((tr) => {
         let main = false;

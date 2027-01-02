@@ -17,8 +17,10 @@
     return out + esc(t.slice(i));
   }
 
+  // Only groups with results are shown; when nothing matches at all, one clear message instead of five empty boxes
   function section(title, icon, group, rowHtml, empty) {
     const n = group.items.length;
+    if (!n) return '';
     return `<section class="card search-group"><div class="card-head"><h2>${L.icon(icon, 'icon')} ${esc(title)} <span class="soft small">${n}${group.more ? '+' : ''}</span></h2></div>
       ${n ? `<ul class="search-list">${group.items.map(rowHtml).join('')}</ul>` : `<p class="empty">${esc(empty)}</p>`}
       ${group.more ? '<p class="small soft search-more">Showing the first 10. Add another word to narrow it down.</p>' : ''}</section>`;
@@ -36,6 +38,8 @@
     const uniLink = L.can.manageSettings(ctx.user);
     el.innerHTML = `
       <div class="page-head"><div><h1>Search results</h1><p class="sub">${total ? `${total} result${total === 1 ? '' : 's'} for “${esc(r.q)}”` : `Nothing found for “${esc(r.q)}”`}</p></div></div>
+      ${total ? '' : `<section class="card"><div class="empty" style="padding:36px 20px">${L.icon('search', 'icon')}<p style="margin:10px 0 4px"><strong>Nothing matches “${esc(r.q)}”</strong></p>
+        <p class="small soft" style="margin:0">Try part of a name, a Student ID, a phone number, a university, a file name or a word from a message.</p></div></section>`}
       <div class="search-results">
       ${section('Students', 'students', r.students, (s) => `<li><a href="#/students/${s.id}"><span class="cell-title">${mark(s.fullName, q)}</span>
           <span class="small soft"> · ${mark(s.studentCode || '', q)} · ${mark(s.phone || '', q)}${s.city ? ` · ${mark(s.city, q)}` : ''}</span></a>
